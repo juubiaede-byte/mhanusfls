@@ -65,3 +65,20 @@ Installer un décompilateur JADX et un décodeur de ressources Android dans un e
 - source des données de catalogue et de matchs.
 
 Les noms de classes et relations ne seront ajoutés comme faits qu'après lecture des résultats de décompilation.
+
+
+## Décodage d'une ressource XML compilée — 16 décembre 2026
+
+Le fichier res/xw.xml a été décodé au niveau de sa table de chaînes et de ses nœuds texte Android. Il contient un élément racine defaultsMap et trois entrées clé/valeur :
+
+| Clé | Valeur décodée |
+|---|---|
+| api_url | https://zerohazaarop.store/ |
+| telegram_url | https://t.me/ak47sportstvapk |
+| web_url | https://t.me/ak47sportstvapk |
+
+Ce que cela établit : ces valeurs sont présentes comme valeurs par défaut dans une ressource compilée, avec les associations exactes ci-dessus.
+
+Ce que cela n'établit pas : que api_url est contactée au démarrage, que le domaine répond encore, que l'URL est une source de flux, ou que Firebase Remote Config remplace effectivement ces valeurs. Il faut identifier les appels qui chargent defaultsMap, initialisent Remote Config et lisent les clés dans le code applicatif.
+
+Le test local sur l'APK identifiée par le SHA-256 du rapport a reproduit les trois associations. Le décodeur est limité à cette structure et ne constitue pas un décodeur complet des ressources Android.
