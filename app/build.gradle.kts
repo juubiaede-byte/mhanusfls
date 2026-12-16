@@ -2,7 +2,7 @@ plugins { id("com.android.application") }
 
 android {
     namespace = "com.mhanusfls.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.mhanusfls.app"
         minSdk = 23
