@@ -142,3 +142,32 @@ La méthode `v(Bundle)` lit aussi les arguments `api` et `type` du fragment. Cel
 ### Conclusion et limites
 
 La structure du menu, les types de fragments et le schéma JSON attendu pour les objets chaîne sont désormais mieux identifiés. **La source réelle du catalogue, l'API qui fournit le JSONArray et la façon dont les arguments `api`/`type` sont construits restent à établir.** Aucune URL de flux ni licence n'a été testée ou réutilisée.
+
+
+## Flux de données des playlists et du fragment chaînes — 16 décembre 2026
+
+Un traçage supplémentaire des callbacks et des actions d'import précise plusieurs chemins d'entrée des données.
+
+### Import de playlists locales
+
+Le callback de sélection de fichier `Lv5/q;` :
+- lit le type MIME et le nom du fichier sélectionné ;
+- reconnaît les extensions `.m3u` et `.m3u8`, ainsi que les types MIME M3U usuels ;
+- lit le fichier local via ContentResolver/InputStream ;
+- transmet le texte au fragment de playlists `Lv5/r;` pour traitement.
+
+Le fragment de playlists sauvegarde également les entrées dans les préférences locales. Cela confirme un parcours d'import de playlists locales, distinct du catalogue distant.
+
+### Parcours de playlist avec identifiants
+
+Le gestionnaire `Lq5/o;` construit une requête de type Xtream Codes à partir d'un hôte et de champs d'identification fournis par l'utilisateur, avec le chemin standard `/get.php` et le paramètre `type=m3u`. Il crée ensuite le fragment `Lv5/i;` et lui transmet les arguments `api` et `type`.
+
+Un autre parcours, dans `Lb6/c;`, lit la préférence `api_host` (avec une valeur par défaut codée en dur dans le DEX), construit une valeur `api`, puis transmet aussi `api` et `type` au fragment `Lv5/i;`. La destination effective et la réponse serveur n'ont pas été testées.
+
+### Traitement des réponses
+
+Le callback `Lod/a;.b(String, boolean)` distingue le type `m3u`. Pour ce cas, il délègue à `Lv5/i;.W(String)`; sinon, il construit un JSONArray depuis le texte reçu et appelle `Lv5/i;.S(JSONArray)`, qui convertit les objets JSON en éléments de chaîne affichables.
+
+### Conclusion
+
+L'APK comprend au moins trois parcours distincts : import de fichiers M3U/M3U8 locaux, ajout de playlist via une API de type Xtream Codes, et alimentation du fragment de chaînes à partir d'un JSONArray. Cela clarifie le format et les chemins d'entrée, mais ne confirme ni l'API catalogue globale, ni la disponibilité des serveurs, ni les droits sur les contenus. Aucun endpoint réel ni identifiant n'a été utilisé ou testé.
