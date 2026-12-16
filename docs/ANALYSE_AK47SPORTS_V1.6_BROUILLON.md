@@ -1,0 +1,109 @@
+# mhanusfls — brouillon d'analyse AK47Sports V1.6
+
+> **Statut : brouillon de travail — 16 décembre 2026**
+>
+> Ce document sépare les éléments vérifiés des hypothèses et des tâches non terminées. Il ne prétend pas être le code source original d'AK47Sports.
+
+## Objectif
+
+Reconstruire progressivement **mhanusfls** à partir de l'analyse de l'APK fournie **AK47Sports V1.6**, en travaillant avec GitHub et GitHub Actions (sans Android Studio ni Cloudflare).
+
+Préserver autant que possible les fonctions légitimement réutilisables : navigation, écrans, catalogue, matchs, chaînes, lecteur, paramètres et expérience utilisateur. Les flux et services utilisés devront être autorisés.
+
+## État réel du dépôt
+
+- Dépôt : https://github.com/juubiaede-byte/mhanusfls
+- Cette branche de brouillon : `draft/analyse-ak47sports-v1.6`
+- Le dépôt contenait déjà un squelette Android/Gradle, une interface WebView de démonstration et un workflow GitHub Actions.
+- Une fonction d'ouverture d'une URL saisie par l'utilisateur dans VLC avait été ajoutée.
+- L'APK générée précédemment est un **prototype de démarrage**, pas une copie fonctionnelle d'AK47Sports.
+- Aucun code Java/Kotlin original n'a encore été extrait et réintégré dans mhanusfls.
+
+## APK source examinée
+
+- Fichier : `AK47Sports_V1.6.apk`
+- Emplacement de travail : bibliothèque ChatGPT, dossier `Projets/mhanusfls`
+- Taille observée : **12 147 246 octets** (environ 12 Mo)
+- Archive APK inspectée comme archive ZIP.
+
+### Éléments vérifiés dans l'archive
+
+- `classes.dex` présent, taille observée : **6 178 344 octets**.
+- Bibliothèques natives présentes pour plusieurs architectures Android : arm64-v8a, armeabi-v7a, x86 et x86_64.
+- Parmi les noms de bibliothèques observés : `libdav1dJNI.so`, `libffmpegJNI.so`, `libnative-lib.so`, `libtoolChecker.so`.
+- Des ressources XML compilées sont présentes, dont `res/xw.xml`.
+
+Ces éléments montrent que l'application embarque du code Android et des composants multimédias. Ils ne suffisent pas, à eux seuls, à reconstituer le fonctionnement complet du lecteur ou des sources de contenus.
+
+## Chaînes et domaines repérés — non validés comme services actifs
+
+Les chaînes suivantes ont été repérées dans les fichiers de l'APK :
+
+- `https://khhjjshv.com/pro.m3u8`
+- `https://zerohazaarop.store/`
+- `https://t.me/ak47sportstvapk`
+
+**Important :** l'adresse M3U8 repérée n'a pas été validée comme flux fonctionnel. Son échec lors d'un essai VLC ne permet pas de conclure sur la configuration complète de l'application. La présence d'une URL dans l'APK ne prouve ni qu'elle est utilisée actuellement, ni qu'elle est la source principale des contenus.
+
+Dans les chaînes de ressources compilées, les noms suivants ont aussi été repérés :
+
+- `api_url`
+- `web_url`
+- `telegram_url`
+- `defaultsMap`
+- `entry`
+- `key`
+- `value`
+
+Cela suggère qu'une configuration par clés/valeurs pourrait exister. Le décodage de la structure et l'association exacte des valeurs restent à faire.
+
+## Dépendances et mécanismes : niveau de preuve
+
+- Des chaînes et classes liées à Firebase Remote Config ont été repérées dans le DEX. **Son initialisation et son utilisation effective ne sont pas confirmées.**
+- Des chaînes liées à M3U/EXTM3U sont présentes. Elles ne prouvent pas qu'une playlist complète est embarquée.
+- Des éléments associés à RootBeer apparaissent dans une bibliothèque native. Le mécanisme précis, son activation et son rôle dans l'application restent inconnus.
+- Aucun mécanisme précis de détection de PCAPdroid n'a été confirmé.
+- La source réelle du catalogue, des matchs et des chaînes n'a pas encore été identifiée.
+
+## Outils de décompilation
+
+Au dernier contrôle, `jadx`, `apktool`, `aapt` et `aapt2` n'étaient pas disponibles dans l'environnement de travail. La décompilation complète n'a donc **pas encore été réalisée**.
+
+Étapes prévues :
+1. Installer ou récupérer une version officielle de JADX et APKTool dans l'environnement de travail.
+2. Extraire le manifeste, les ressources et les classes décompilées.
+3. Examiner les activités, fragments, services, receivers, préférences et composants du lecteur.
+4. Cartographier les appels réseau et les clés de configuration sans tenter de contourner les contrôles d'accès.
+5. Documenter chaque constat avec le fichier et la classe d'origine.
+6. Réimplémenter progressivement les fonctions autorisées dans le projet mhanusfls.
+7. Compiler avec GitHub Actions et vérifier chaque étape.
+
+## Registre de vérification
+
+| Sujet | État |
+|---|---|
+| APK ZIP et taille | Vérifié |
+| Présence de classes.dex | Vérifié |
+| Présence de bibliothèques multimédias natives | Vérifié |
+| Quelques domaines et chaînes URL | Repérés, usage actif non confirmé |
+| Structure exacte de api_url/web_url | À décoder |
+| Activités et navigation originales | À décompiler |
+| Lecteur vidéo et son intégration | À analyser |
+| Source des matchs, chaînes et catalogue | Non identifiée |
+| Configuration distante active | Non confirmée |
+| Détection PCAPdroid | Non confirmée |
+| Réutilisation du code original dans mhanusfls | Pas encore effectuée |
+| APK mhanusfls fidèle à l'original | Pas encore construite |
+
+## Règles de travail
+
+- Ne jamais présenter une hypothèse comme un fait vérifié.
+- Ne pas écraser ni modifier l'APK originale.
+- Conserver les résultats d'analyse et les modifications dans cette branche de brouillon avant intégration dans la branche principale.
+- Ne pas publier de code décompilé complet ni de ressources propriétaires sans autorisation claire.
+- Ne pas extraire, redistribuer ou contourner des protections pour accéder à des flux sportifs non autorisés.
+- Préférer des API, flux et serveurs dont l'utilisation est autorisée.
+
+## Journal des prochaines modifications
+
+Ajouter ici, à chaque étape, la date, les fichiers examinés, les constats confirmés, les changements apportés au code et le résultat de compilation GitHub Actions.
