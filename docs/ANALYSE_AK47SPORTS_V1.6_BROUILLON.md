@@ -107,3 +107,58 @@ Au dernier contrôle, `jadx`, `apktool`, `aapt` et `aapt2` n'étaient pas dispon
 ## Journal des prochaines modifications
 
 Ajouter ici, à chaque étape, la date, les fichiers examinés, les constats confirmés, les changements apportés au code et le résultat de compilation GitHub Actions.
+
+
+## Mise à jour du code mhanusfls — 16 décembre 2026
+
+### Code ajouté dans la branche de brouillon
+
+Deux fichiers ont été mis à jour/ajoutés dans cette branche :
+
+- `app/src/main/java/com/mhanusfls/app/ExternalPlayer.java`
+  - Validation stricte des URL saisies : HTTP ou HTTPS uniquement.
+  - Refus des URL vides, trop longues, contenant des caractères de contrôle ou des identifiants intégrés dans l'URL.
+  - Tentative d'ouverture dans VLC (`org.videolan.vlc`).
+  - Repli vers le sélecteur Android si VLC n'est pas installé.
+  - Retour d'un état explicite (`OPENED_VLC`, `CHOOSER_SHOWN`, `INVALID_URL`, `NO_PLAYER`).
+  - Cette classe ne recherche pas de flux et ne contourne aucun contrôle d'accès.
+
+- `app/src/main/java/com/mhanusfls/app/MainActivity.java`
+  - Délègue désormais l'ouverture du lecteur à `ExternalPlayer`.
+  - Affiche les messages d'erreur utiles.
+  - Retire le pont JavaScript et détruit la WebView à la fermeture de l'activité.
+
+### Architecture cible à reconstruire après décompilation
+
+Cette architecture est une proposition de reconstruction, pas une description confirmée des classes internes d'AK47Sports :
+
+| Module mhanusfls | Responsabilité cible | État |
+|---|---|---|
+| `MainActivity` | Cycle de vie et navigation racine | Prototype existant |
+| `ExternalPlayer` | Ouverture d'une URL autorisée dans un lecteur externe | Code ajouté, compilation à vérifier |
+| `HomeRepository` | Chargement du catalogue depuis une source autorisée | À créer |
+| `MatchRepository` | Données de matchs depuis une API autorisée | À créer |
+| `ChannelRepository` | Liste des chaînes autorisées | À créer |
+| `PlayerScreen` | Écran de lecture intégré, si la licence et les formats le permettent | À étudier |
+| `AppSettings` | Préférences locales et paramètres | À créer |
+| `NetworkStatus` | Gestion des erreurs réseau et états hors ligne | À créer |
+
+### Contrôles techniques à effectuer ensuite
+
+1. Lancer GitHub Actions sur cette branche et corriger toute erreur de compilation.
+2. Vérifier le comportement avec VLC installé puis absent.
+3. Tester les URL invalides et les schémas non HTTP(S).
+4. Installer JADX/APKTool depuis leurs sources officielles et effectuer une décompilation locale de l'APK source.
+5. Identifier les noms réels des packages, activités, services et composants du lecteur.
+6. Comparer les résultats aux modules proposés ci-dessus et remplacer les hypothèses par des constats sourcés.
+
+### Limites de cette mise à jour
+
+Le lecteur ajouté est un lanceur externe pour une URL fournie par l'utilisateur. Ce n'est pas le lecteur intégré d'AK47Sports et il ne récupère pas automatiquement le catalogue, les chaînes ou les liens vidéo de l'application originale. Aucune source de diffusion n'a été déclarée fonctionnelle. Le code ajouté n'a pas encore été compilé ni testé sur appareil au moment de cette mise à jour.
+
+### Journal
+
+- 2026-12-16 : vérification de l'existence de cette branche et du document sur GitHub.
+- 2026-12-16 : ajout de `ExternalPlayer.java`.
+- 2026-12-16 : refactorisation de `MainActivity.java` pour utiliser le helper et nettoyer la WebView.
+- 2026-12-16 : compilation de cette version et décompilation complète de l'APK originale encore à effectuer.
