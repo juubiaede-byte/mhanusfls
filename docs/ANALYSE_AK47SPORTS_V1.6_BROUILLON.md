@@ -327,3 +327,18 @@ Conclusion prudente : le code de démarrage contient un chemin de configuration 
 - Résoudre les classes obfusquées tc/* et sc/* utilisées par SplashActivity pour confirmer les appels Firebase exacts.
 - Identifier les paramètres d'Intent qui alimentent PlayerActivity, sans tester ni contourner de protections de flux.
 - Faire compiler le projet mhanusfls après intégration des fonctions reconstruites ; aucune compilation n'est revendiquée dans ce rapport.
+
+## Correction de l'identification JSON de MainActivity — 16 décembre 2026
+
+Une analyse croisée du bytecode DEX de `MainActivity.onCreate()` et de la table de ressources `resources.arsc` a permis d'identifier les ressources candidates passées à `Resources.openRawResource()`.
+
+| Nom de ressource | ID Android | Fichier APK | Identification |
+|---|---:|---|---|
+| `load` | `0x7f120003` | `res/f2.json` | Animation Lottie « Loading » |
+| `live_anim` | `0x7f120002` | `res/tP.json` | Animation Lottie « Live Icon Lottie » |
+
+Les champs statiques correspondants sont déclarés sous le type DEX obfusqué `Lo5/n;` avec les noms `load` et `live_anim`. Le code charge les deux identifiants, construit une collection, en sélectionne un, lit le JSON puis crée un `JSONObject`. La condition exacte de sélection reste à tracer.
+
+**Correction de l'hypothèse précédente :** le JSON lu par cette partie de `MainActivity` correspond à une animation locale, pas au catalogue des chaînes ou des matchs. Le catalogue n'est donc toujours pas identifié. Cette correction est également reportée dans `reports/AK47SPORTS_V1.6_TRACE_METHODES.md`.
+
+Aucune ressource de diffusion, licence DRM ou URL de flux n'a été extraite ou testée dans cette étape.
