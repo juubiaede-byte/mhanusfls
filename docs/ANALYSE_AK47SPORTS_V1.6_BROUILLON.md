@@ -235,3 +235,37 @@ Interprétation prudente : le manifeste confirme les noms de composants, les cap
 | Firebase Remote Config registrar | Déclaré dans les métadonnées |
 | Permission overlay et HTTP cleartext | Déclarées, usage réel non déterminé |
 | Logique interne des écrans/services | À décompiler |
+
+## Inventaire des classes applicatives DEX — 16 décembre 2026
+
+Lecture des tables DEX type_ids et class_defs : 5 537 définitions de classes au total, dont 15 avec des descripteurs appartenant au package app.aksports.live.
+
+| Classe applicative | Méthodes déclarées visibles dans le DEX |
+|---|---|
+| CustomLayoutManager | <init>, Y |
+| activities.LandscapeActivity | <init>, onCreate, onDestroy, onPause, onResume |
+| activities.MainActivity | <init>, w, A, B, C, D, E, onCreate, onCreateOptionsMenu, x, y, z |
+| activities.PlayerActivity | <init>, C, A, B, D, E, F, G, dispatchKeyEvent, onConfigurationChanged, onCreate, onDestroy, onNewIntent, onPause, onPictureInPictureModeChanged, onResume, onUserLeaveHint, w, x, y, z |
+| activities.SplashActivity | <init>, A, onCreate, onResume, w, x, y, z |
+| activities.SupportActivity | <init>, onCreate, onDestroy, onResume, w, x, y, z |
+| activities.TvActivity | <init>, onCreate, w, x, y, z |
+| activities.WebActivity | <init>, onCreate, onPause, onResume |
+| app.ProApplication | <init>, onCreate |
+| firebase.PushService | <init>, c, d |
+| room.db.AppDatabase | <init>, r, q |
+| room.db.AppDatabase_Impl | <init>, d, e, h, k, l, q |
+| services.FloatingPlayer | <init>, a, onBind, onCreate, onDestroy, onStartCommand |
+| view.HeightWrappingViewPager | <init>, onMeasure |
+| app.IGlideModule | <init>, t |
+
+Plusieurs méthodes internes ont des noms très courts (A/B/C, w/x/y/z, etc.), ce qui est compatible avec une obfuscation. Les méthodes de cycle de vie Android restent reconnaissables. Cette liste décrit les méthodes déclarées, pas leur comportement.
+
+### Priorités de traçage
+
+1. PlayerActivity : examiner les appels Media3/ExoPlayer, les intents et le cycle PiP.
+2. FloatingPlayer : identifier comment le service est démarré et comment il reçoit le média.
+3. MainActivity et SplashActivity : suivre l'initialisation, la navigation et la lecture des valeurs par défaut.
+4. ProApplication : vérifier l'initialisation Firebase et les autres SDK.
+5. AppDatabase : déterminer si des données de catalogue sont mises en cache localement.
+
+Le détail des méthodes obfusquées devra être établi par lecture des instructions DEX ou une décompilation complète. Aucun comportement n'est déduit de leur seul nom.
