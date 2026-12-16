@@ -42,3 +42,14 @@ Le callback de SplashActivity.w(...) est visible dans la classe décompilée and
 - En cas d'échec réseau, une réponse spéciale encodée est comparée à cHJvX2lzX3Bybw== ; si elle correspond, l'application affiche un état spécifique, sinon elle relance le chemin d'échec.
 
 Cela confirme que app.txt contient vraisemblablement un tableau JSON dont le premier élément porte la configuration. Le nom des clés internes n'est pas encore entièrement établi : il faut encore examiner la méthode c6.c.p(...) et le modèle w5.a. Ne pas publier d'exemple de configuration avec des clés inventées.
+
+## Clés JSON effectivement lues par le parseur de configuration
+
+L'examen de c6.c.p(Context, ProApplication, JSONObject) permet maintenant d'établir les clés suivantes (ce sont les noms exacts présents dans le code) :
+- Obligatoires : app_version, download_url, telegram_url, web_url, message, message_url, banner_ad, banner_ad_action, external_ad_enbled, external_ad_url, external_ad_repeat_after.
+- Facultatives avec valeur par défaut : update_change_log, notice, email, start_ad, start_ad_action, foot_live_url, cric_live_url, tv_external_ad_enbled, external_ad_url2, supportAd, supportOpenTutorial, supportWaitSeconds, supportReopenHours.
+- Le parseur convertit app_version et external_ad_repeat_after en entiers ; supportWaitSeconds et supportReopenHours sont aussi convertis en entiers.
+- Les URL de football et cricket alimentent les champs de configuration que MainActivity utilise pour masquer/afficher les entrées correspondantes.
+- Les paramètres external_ad_* sont conservés dans SharedPreferences et pilotent des fonctions de publicité externe.
+
+Attention : le code contient le nom de clé orthographié external_ad_enbled (sans le deuxième « a »). Il faut conserver cette orthographe si l'on documente le format historique. Cette liste décrit les champs consommés par le parseur ; elle ne révèle pas la valeur actuelle du fichier distant app.txt.
