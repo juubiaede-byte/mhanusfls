@@ -23,7 +23,7 @@ Analyse statique de l'APK original, SHA-256 `155c60abca8963de55d1c39d875b0defb33
 - La valeur initiale exacte de l'hôte `str` dans le flux de démarrage.
 - Le contenu réel et le schéma du fichier `app.txt`.
 - La relation exacte entre la ressource XML `api_url` et la préférence `api_host`.
-- Les endpoints de catalogue et la manière dont les playlists sont récupérées.
+- La valeur distante exacte des URL de playlists et les éventuelles sources actives au moment de l'exécution.
 - Le rôle précis de Firebase Remote Config : des classes et chaînes existent, mais l'utilisation effective n'est pas démontrée par les méthodes lisibles.
 
 ## Conséquence pour la réintégration
@@ -53,3 +53,24 @@ L'examen de c6.c.p(Context, ProApplication, JSONObject) permet maintenant d'éta
 - Les paramètres external_ad_* sont conservés dans SharedPreferences et pilotent des fonctions de publicité externe.
 
 Attention : le code contient le nom de clé orthographié external_ad_enbled (sans le deuxième « a »). Il faut conserver cette orthographe si l'on documente le format historique. Cette liste décrit les champs consommés par le parseur ; elle ne révèle pas la valeur actuelle du fichier distant app.txt.
+
+
+## Nouvelle trace : chargement du catalogue et des playlists
+
+Les classes `v5.i`, `q5.s`, `b6.c` et le callback `od.a` permettent de reconstituer le chemin de chargement des listes :
+
+- L'écran de chaînes reçoit une adresse et un type via les arguments du fragment (`api` et `type`).
+- Le fragment `v5.i` lance une requête asynchrone sur l'adresse reçue. Pour un type `m3u`, le corps de réponse est transmis au parseur `c6.c.q(String)`.
+- `c6.c.q` essaie d'abord de traiter la réponse comme un tableau JSON. Si ce n'est pas du JSON valide, il passe à une lecture ligne par ligne du format M3U et regroupe les entrées par catégorie.
+- Le parseur M3U reconnaît les métadonnées de chaîne (nom, groupe, logo) et certaines options de lecture. Les valeurs sensibles éventuelles présentes dans les playlists ne doivent pas être copiées dans les rapports ni dans les journaux de diagnostic.
+- Après analyse, `v5.i.W(String)` transforme les éléments reconnus en objets de chaînes destinés à l'interface, puis met à jour la liste et les onglets de catégories.
+- L'écran de gestion des playlists (`q5.s`) construit, lorsqu'un identifiant de compte de playlist est fourni, une adresse de type `get.php` avec des paramètres de compte et demande le chargement de cette liste. Les valeurs de compte ne sont pas reproduites ici.
+- Le chemin des playlists personnalisées (`b6.c`) peut préfixer une adresse relative avec la préférence `api_host` lorsque le type de source est `custom`.
+
+### Conclusion sur la provenance du catalogue
+
+Le catalogue visible est alimenté par des réponses réseau de playlists ou par une réponse JSON, et non par le seul lecteur Media3. Le code statique identifie les mécanismes et les points d'entrée, mais ne permet pas de connaître les URL distantes réellement utilisées, leur contenu actuel, ni de prouver qu'une source donnée est active. Il faut donc éviter de figer une URL supposée dans la reconstruction.
+
+### Conséquence pour les diagnostics
+
+Le prototype actuel ne voit pas encore ces requêtes natives, car elles passent par le client réseau de l'application et non par la WebView. La prochaine intégration devra instrumenter les appels réseau autorisés au niveau du client applicatif, en ne conservant que l'hôte, la méthode, l'heure, le statut et le type de source. Ne pas enregistrer les paramètres de compte, cookies, jetons, en-têtes d'autorisation, URL complètes ou corps des playlists.
