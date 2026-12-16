@@ -162,3 +162,20 @@ Le lecteur ajouté est un lanceur externe pour une URL fournie par l'utilisateur
 - 2026-12-16 : ajout de `ExternalPlayer.java`.
 - 2026-12-16 : refactorisation de `MainActivity.java` pour utiliser le helper et nettoyer la WebView.
 - 2026-12-16 : compilation de cette version et décompilation complète de l'APK originale encore à effectuer.
+
+
+## Audit statique complémentaire — 16 décembre 2026
+
+Le fichier original a été rematérialisé et relu localement avec un script Python standard-library ajouté au dépôt : `tools/apk_audit.py`.
+
+- SHA-256 de l'APK : `155c60abca8963de55d1c39d875b0defb331b948bd8c55c1ee2b7b2a65d66643`.
+- L'inventaire confirme un DEX de 6 178 344 octets, 20 bibliothèques natives et 1 168 entrées de ressources dans l'archive.
+- Nouvel indice important : le DEX contient des références à AndroidX Media3 / ExoPlayer, y compris les modules HLS et DASH, des ressources `PlayerView`, ainsi que des noms de ressources pour un lecteur flottant.
+- Le DEX contient également des classes/chaînes Firebase Remote Config et ses points de terminaison. Cela confirme la présence du SDK et de ses composants, mais pas encore l'initialisation ni les appels effectifs de l'application.
+- Des références RootBeer et VLC sont présentes ; leur rôle exact reste non confirmé.
+
+Le rapport détaillé est dans `reports/AK47SPORTS_V1.6_AUDIT_STATIQUE.md`. L'outil est dans `tools/apk_audit.py`.
+
+**Conséquence pour la reconstruction :** le lecteur Media3/ExoPlayer est désormais une piste technique concrète à examiner avant de choisir une implémentation. Il ne faut pas remplacer arbitrairement ce lecteur par VLC externe : VLC reste uniquement une fonction prototype d'ouverture d'une URL fournie par l'utilisateur.
+
+**Limite inchangée :** JADX n'a pas encore été exécuté avec succès dans cet environnement. Les classes Java/Kotlin de l'application et les appels exacts à Remote Config ne sont donc pas encore identifiés.
