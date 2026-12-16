@@ -1,51 +1,32 @@
 <!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b20">
-<title>mhanusfls</title>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b20"><title>mhanusfls</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 12%,#29205e,#090b20 65%);color:#f5f3ff;font-family:Arial,sans-serif;padding:28px 18px;display:grid;place-items:center}
-main{width:min(100%,520px)}.panel{background:#11142b;border:1px solid #40356f;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0008}
+main{width:min(100%,520px)}.panel{background:#11142b;border:1px solid #40356f;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0008;margin-bottom:16px}
 .logo{text-align:center;font-size:clamp(38px,12vw,58px);font-weight:900;letter-spacing:3px;color:#e7dcff;text-shadow:0 0 24px #8b5cf6}
 .sub{text-align:center;color:#b9b5d0;margin:8px 0 28px}.section{font-size:18px;font-weight:700;margin:0 0 10px}
 label{display:block;color:#c9c3e4;font-size:14px;margin:14px 0 7px}input{width:100%;padding:14px;border-radius:12px;border:1px solid #51467c;background:#090b20;color:white;font-size:15px}
 button{width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#7545d6,#4d4fbd);color:white;font-size:16px;font-weight:700}
 button.secondary{background:#24213b;border:1px solid #51467c;color:#ded7f8}
 .note{font-size:12px;line-height:1.5;color:#aaa4c4;margin-top:16px}.tag{display:inline-block;padding:5px 9px;border:1px solid #6550a1;border-radius:20px;color:#d8caff;font-size:11px;margin-bottom:14px}
-</style></head>
-<body><main><div class="logo">mhanusfls</div><p class="sub">Football • Live • Replay</p>
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#090b20;padding:12px;border-radius:10px;color:#d8caff;font-size:11px}
+</style></head><body><main>
+<div class="logo">mhanusfls</div><p class="sub">Football • Live • Replay</p>
 <section class="panel"><span class="tag">LECTEUR INTÉGRÉ</span><h1 class="section">Lire une vidéo</h1>
 <p class="note">Saisis une adresse HTTP ou HTTPS dont tu possèdes les droits d'accès. La lecture est assurée directement dans mhanusfls. Aucun flux n'est recherché ou récupéré automatiquement.</p>
 <label for="stream">Adresse vidéo</label><input id="stream" type="url" inputmode="url" placeholder="https://exemple.com/video.m3u8" autocomplete="off">
-<button onclick="openIntegrated()">Lire dans mhanusfls</button>
-<button class="secondary" onclick="openVlc()">Ouvrir dans VLC</button>
-<p id="status" class="note" aria-live="polite">Le lecteur intégré prend en charge les formats reconnus par Media3, notamment HLS et DASH.</p>
-</section></main>
-<script>
-function getUrl(){
- const value=document.getElementById('stream').value.trim();
- const u=new URL(value);
- if(!['http:','https:'].includes(u.protocol)||!u.hostname)throw new Error();
- return value;
-}
-function openIntegrated(){
- const status=document.getElementById('status');
- try{
-  const value=getUrl();
-  if(!window.MhanusPlayer){status.textContent='Le pont Android n’est pas disponible.';return;}
-  window.MhanusPlayer.openPlayer(value);
-  status.textContent='Ouverture du lecteur intégré…';
- }catch(e){status.textContent='Entre une adresse HTTP ou HTTPS valide.';}
-}
-function openVlc(){
- const status=document.getElementById('status');
- try{
-  const value=getUrl();
-  if(!window.MhanusPlayer){status.textContent='Le pont Android n’est pas disponible.';return;}
-  window.MhanusPlayer.openVlc(value);
-  status.textContent='Demande envoyée au lecteur externe.';
- }catch(e){status.textContent='Entre une adresse HTTP ou HTTPS valide.';}
-}
+<button onclick="openIntegrated()">Lire dans mhanusfls</button><button class="secondary" onclick="openVlc()">Ouvrir dans VLC</button>
+<p id="status" class="note" aria-live="polite">Le lecteur intégré prend en charge les formats reconnus par Media3, notamment HLS et DASH.</p></section>
+<section class="panel"><span class="tag">OUTILS</span><h2 class="section">Diagnostic réseau local</h2>
+<p class="note">Journal privé sur cet appareil : domaines, méthode, date et erreurs HTTP/réseau. Aucun chemin d'URL, paramètre, cookie, jeton ou contenu vidéo n'est enregistré. Le diagnostic concerne les requêtes de la WebView, pas toutes les requêtes internes du lecteur Media3.</p>
+<button onclick="showDiagnostics()">Consulter le journal</button><button class="secondary" onclick="exportDiagnostics()">Exporter le fichier .log</button><button class="secondary" onclick="clearDiagnostics()">Effacer le journal</button><pre id="diagnostics">Le journal n'a pas encore été chargé.</pre></section>
+</main><script>
+function getUrl(){const value=document.getElementById('stream').value.trim();const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||!u.hostname)throw new Error();return value;}
+function openIntegrated(){const status=document.getElementById('status');try{const value=getUrl();if(!window.MhanusPlayer){status.textContent='Le pont Android n’est pas disponible.';return;}window.MhanusPlayer.openPlayer(value);status.textContent='Ouverture du lecteur intégré…';}catch(e){status.textContent='Entre une adresse HTTP ou HTTPS valide.';}}
+function openVlc(){const status=document.getElementById('status');try{const value=getUrl();if(!window.MhanusPlayer){status.textContent='Le pont Android n’est pas disponible.';return;}window.MhanusPlayer.openVlc(value);status.textContent='Demande envoyée au lecteur externe.';}catch(e){status.textContent='Entre une adresse HTTP ou HTTPS valide.';}}
+function showDiagnostics(){const el=document.getElementById('diagnostics');el.textContent=window.MhanusPlayer?window.MhanusPlayer.diagnosticsText():'Fonction disponible dans l’application Android.';}
+function exportDiagnostics(){if(window.MhanusPlayer)window.MhanusPlayer.exportDiagnostics();}
+function clearDiagnostics(){if(window.MhanusPlayer){window.MhanusPlayer.clearDiagnostics();showDiagnostics();}}
 </script></body></html>
