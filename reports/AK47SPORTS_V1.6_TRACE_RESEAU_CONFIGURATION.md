@@ -128,3 +128,33 @@ L'examen des fragments `v5.i`, `q5.s` et des callbacks associés précise le flu
 Le client HTTP partagé est construit dans `l5.a.v()`, puis utilisé par `l5.a.K(...)`. Il applique les en-têtes transmis, exécute la requête de façon asynchrone et remet le résultat au callback. Une reconstruction devra préserver ce contrat (GET/POST, en-têtes requis, callbacks, redirections) sans exposer les données de compte.
 
 **Limite importante :** cette analyse décrit les mécanismes présents dans le code décompilé. Elle ne prouve pas quelles sources distantes sont actives aujourd'hui, ne donne pas de catalogue utilisable et ne constitue pas une autorisation d'accéder à des flux tiers.
+
+
+## Nouvelle trace : persistance des playlists et interface
+
+L'examen direct de `q5.s` confirme le stockage et l'ouverture des playlists enregistrées :
+
+- Les playlists enregistrées sont conservées dans les préférences Android `DataPreferences`, sous la clé `list`, sous forme d'un ensemble de chaînes.
+- Chaque entrée historique est sérialisée avec quatre champs séparés par `*` : titre, adresse de base, nom d'utilisateur et mot de passe. Ces données sont des secrets de compte : ne pas les écrire dans les journaux, rapports publics, captures ou diagnostics.
+- Lorsqu'une entrée est sélectionnée, le code construit l'URL de type `get.php` si un identifiant de compte est présent, puis ouvre le fragment des chaînes avec le type `m3u`.
+- L'édition d'une playlist remplace l'entrée correspondante dans l'ensemble enregistré. La liste affichée est également mise à jour dans l'état du fragment parent.
+- Le fragment de chaînes permet l'actualisation manuelle, la recherche par nom de chaîne, le filtrage par catégories M3U et l'affichage d'un message lorsqu'aucune chaîne ne correspond.
+
+## Sources locales et données de chaîne
+
+- Le fragment de chaînes reconnaît les chemins commençant par `/storage` et les traite dans un thread distinct ; ce chemin doit être conservé dans une reconstruction si l'accès aux fichiers est autorisé par Android.
+- Pour les sources distantes, une chaîne d'adresse peut inclure des en-têtes additionnels séparés par `|`. Le code transforme ces données en en-têtes HTTP avant l'appel réseau. Les valeurs d'en-tête ne sont jamais à journaliser.
+- Le modèle d'affichage de chaîne conserve le nom, le logo, les liens et le type de source. Pour les réponses JSON, les éléments invisibles (`visible=false`) sont ignorés.
+- Le parseur M3U construit des entrées de chaîne et des groupes. Le fragment transforme ensuite les entrées en éléments de liste et construit les onglets de catégories.
+
+## Recommandation de reconstruction — ordre des modules
+
+1. **Modèle Playlist + stockage** : lire/écrire une liste locale sans exposer les champs de compte ; prévoir une migration si le format historique est repris.
+2. **Source loader** : gérer fichiers locaux autorisés et réponses réseau, avec erreurs explicites et annulation de requête.
+3. **Parseur M3U/JSON** : tests sur exemples synthétiques, catégories, logos, métadonnées et éléments masqués.
+4. **Interface catalogue** : liste, recherche, actualisation, catégories et états vide/chargement/erreur.
+5. **Résolution de lecture** : traiter les liens et en-têtes en mémoire, sans les persister dans les logs.
+6. **Adaptateur lecteur** : ne connecter le lecteur qu'après avoir validé le contrat des données et les formats autorisés.
+7. **Diagnostics** : événements réseau minimisés (hôte, méthode, horodatage, statut, catégorie), sans URL complète ni données de compte.
+
+Cette séquence permet de tester chaque couche indépendamment avant de toucher au lecteur. Le prototype WebView existant n'est pas la base de cette reconstruction native et ne remplace aucun de ces modules.
