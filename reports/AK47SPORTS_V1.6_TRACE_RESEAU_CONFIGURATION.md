@@ -202,3 +202,27 @@ Le fragment `v5.i.W(String)` transforme les entrées analysées en objets de cat
 7. Aller-retour Parcelable du modèle, sans fuite de ses champs sensibles dans les logs.
 
 **Décision :** implémenter d'abord un modèle neutre de lien et un parseur de playlists avec jeux de données synthétiques. L'adaptateur vers le lecteur original devra rester en attente tant que le corps de la méthode d'initialisation (et ses dépendances exactes) n'est pas validé. Ne pas remplacer cette méthode par un appel Media3 simplifié qui pourrait casser les comportements historiques.
+
+
+## Première implémentation isolée : parseur de playlists
+
+Une première brique native indépendante du prototype WebView a été ajoutée sur la branche de travail :
+
+- `PlaylistEntry.java` : modèle en mémoire contenant nom, catégorie, logo et URI.
+- `PlaylistParser.java` : reconnaissance d'un sous-ensemble explicite de playlists M3U et JSON, avec validation des URI HTTP(S).
+- `PlaylistParserTest.java` : tests unitaires couvrant métadonnées M3U, groupes, logos, exclusion des URI locales/non HTTP, chaînes JSON et entrées masquées.
+- Dépendances de test JUnit 4 et JSON ajoutées au module Android.
+
+### Limites volontaires de cette première version
+
+Ce parseur est une base de compatibilité, pas encore un remplacement complet du parseur original :
+- il ignore les directives de DRM et les métadonnées d'authentification ;
+- il n'interprète pas les cookies, les jetons ni les en-têtes HTTP ;
+- il accepte seulement les URI HTTP(S) dans cette première version ;
+- il ne traite pas encore tous les formats imbriqués possibles du champ historique `links`.
+
+Les données de test utilisent des domaines fictifs et ne contiennent aucun flux réel ni identifiant de compte.
+
+### État de validation
+
+Les fichiers sont enregistrés sur la branche `draft/analyse-ak47sports-v1.6`. Le lancement et le résultat du workflow de compilation/tests restent à confirmer ; aucun APK issu de cette nouvelle implémentation ne doit être considéré comme validé tant que GitHub Actions n'a pas terminé avec succès.
