@@ -74,3 +74,23 @@ Le catalogue visible est alimenté par des réponses réseau de playlists ou par
 ### Conséquence pour les diagnostics
 
 Le prototype actuel ne voit pas encore ces requêtes natives, car elles passent par le client réseau de l'application et non par la WebView. La prochaine intégration devra instrumenter les appels réseau autorisés au niveau du client applicatif, en ne conservant que l'hôte, la méthode, l'heure, le statut et le type de source. Ne pas enregistrer les paramètres de compte, cookies, jetons, en-têtes d'autorisation, URL complètes ou corps des playlists.
+
+
+## Nouvelle trace : points de passage réseau natifs
+
+L'examen complémentaire de `l5.a` confirme deux chemins distincts à prendre en compte pour une instrumentation complète :
+
+1. **Requêtes applicatives** — `l5.a.K(...)` construit une requête GET ou POST, applique les en-têtes optionnels transmis par son appelant, puis l'exécute de façon asynchrone via le client réseau partagé obtenu par `l5.a.v()`. La méthode `l5.a.m(...)` passe par ce chemin après ses contrôles préalables.
+2. **Chargement de ressources média** — `l5.a.j(...)` utilise une source de données distincte pour lire une ressource média et gère certaines redirections HTTP. Ce trafic ne doit pas être confondu avec les requêtes de configuration ou de catalogue.
+
+Une autre méthode, `l5.a.t(JSONObject,...)`, lit les champs `channel` et `playlist` d'un objet JSON, puis délègue la récupération au chemin de requête applicatif. Cela confirme qu'une partie des informations utilisées au moment de la lecture est fournie par une réponse JSON et résolue par une requête séparée. Le rapport ne reproduit volontairement aucune adresse de flux ni valeur d'en-tête.
+
+### Plan d'instrumentation proposé
+
+- Ajouter une couche de diagnostic autour du point commun `l5.a.K(...)` pour les requêtes de configuration et de catalogue.
+- Ajouter une catégorie distincte pour les requêtes de ressources média si elles doivent être comptabilisées, sans capturer leur contenu.
+- Conserver uniquement : horodatage, hôte, méthode, catégorie fonctionnelle, statut HTTP et classe d'erreur.
+- Exclure systématiquement : URL complète, chemins et paramètres, identifiants de playlist, cookies, jetons, en-têtes d'autorisation, corps de requête/réponse et données vidéo.
+- Ne pas modifier le fonctionnement des requêtes ni leur politique de redirection dans le cadre de l'ajout des diagnostics.
+
+La classe de client réseau est partagée par plusieurs chemins ; avant toute modification du code original, il faudra vérifier les constructeurs et les usages complets de `l5.a.v()` pour éviter de perturber les requêtes de lecture.
