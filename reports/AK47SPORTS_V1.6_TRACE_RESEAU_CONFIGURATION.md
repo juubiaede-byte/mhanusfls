@@ -31,3 +31,14 @@ Ne pas remplacer le mécanisme original par une URL supposée. La prochaine éta
 
 ## Build du prototype
 Le workflow GitHub Actions `49929585729` a terminé avec succès et a produit l'artefact `mhanusfls-debug-apk`. Ce build est un prototype WebView de test, pas une reconstruction de l'APK AK47Sports V1.6. Il ne doit pas être présenté comme une version finale qui conserve toutes les fonctions de l'original.
+
+## Précision supplémentaire issue du callback de démarrage
+
+Le callback de SplashActivity.w(...) est visible dans la classe décompilée androidx.fragment.app.d, branche interne 16 :
+- En cas de succès, il traite la réponse comme un tableau JSON et lit le premier objet (new JSONArray(response).getJSONObject(0)).
+- Cet objet est transmis à c6.c.p(...), qui le convertit en objet de configuration utilisé par l'application.
+- Le champ app_versions est lu séparément, avec la valeur par défaut "3".
+- En cas de JSON invalide ou de tableau vide, l'application déclenche le chemin d'échec z(str).
+- En cas d'échec réseau, une réponse spéciale encodée est comparée à cHJvX2lzX3Bybw== ; si elle correspond, l'application affiche un état spécifique, sinon elle relance le chemin d'échec.
+
+Cela confirme que app.txt contient vraisemblablement un tableau JSON dont le premier élément porte la configuration. Le nom des clés internes n'est pas encore entièrement établi : il faut encore examiner la méthode c6.c.p(...) et le modèle w5.a. Ne pas publier d'exemple de configuration avec des clés inventées.
