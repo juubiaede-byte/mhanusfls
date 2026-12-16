@@ -35,3 +35,16 @@ Version : `1.11.1`, dernière version stable indiquée dans les notes de publica
 ## Vérification
 
 Le code vient d'être ajouté. La compilation GitHub Actions de ce commit et les tests sur un appareil Android restent à effectuer. Ne pas considérer cette version comme une release finale avant ces vérifications.
+
+
+## Ajustement de compatibilité de compilation — 16 décembre 2026
+
+Le premier build Media3 a échoué parce que Media3 1.11.1 requiert compileSdk 36 ou supérieur. Le projet a donc été ajusté comme suit :
+
+- Android Gradle Plugin : 8.9.1
+- Gradle : 8.11.1
+- compileSdk : 36
+- targetSdk : 35 (conservé séparément)
+- JDK : 17
+
+La documentation officielle Android indique AGP 8.9.1 comme version minimale pour API 36 et Gradle 8.11.1 comme version requise par la branche AGP 8.9. Le prochain workflow doit confirmer la compatibilité effective de cette configuration.
