@@ -55,6 +55,63 @@ def dex_strings(data: bytes) -> list[str]:
     return found
 
 
+
+def binary_xml_text_tree(data: bytes):
+    # Decode the string pool and element/text events from compiled Android XML.
+    if len(data) < 8 or int.from_bytes(data[:2], 'little') != 0x0003:
+        return None
+    strings, stack, root = [], [], None
+    offset = 8
+    def len8(pos):
+        first = data[pos]; pos += 1
+        if first & 0x80: return (((first & 0x7f) << 8) | data[pos]), pos + 1
+        return first, pos
+    while offset + 8 <= len(data):
+        typ = int.from_bytes(data[offset:offset+2], 'little')
+        hs = int.from_bytes(data[offset+2:offset+4], 'little')
+        size = int.from_bytes(data[offset+4:offset+8], 'little')
+        if size < 8 or offset + size > len(data): raise ValueError('Invalid binary XML chunk')
+        if typ == 1:
+            count = int.from_bytes(data[offset+8:offset+12], 'little')
+            flags = int.from_bytes(data[offset+16:offset+20], 'little')
+            start = int.from_bytes(data[offset+20:offset+24], 'little')
+            if count > 100000 or hs + count*4 > size: raise ValueError('Invalid string pool')
+            for i in range(count):
+                rel = int.from_bytes(data[offset+hs+i*4:offset+hs+i*4+4], 'little')
+                pos = offset + start + rel
+                if flags & 0x100:
+                    _, pos = len8(pos); n, pos = len8(pos)
+                    value = data[pos:pos+n].decode('utf-8', 'replace')
+                else:
+                    n = int.from_bytes(data[pos:pos+2], 'little')
+                    value = data[pos+2:pos+2+n*2].decode('utf-16le', 'replace')
+                strings.append(value)
+        elif typ == 0x0102:
+            idx = int.from_bytes(data[offset+20:offset+24], 'little')
+            if idx >= len(strings): raise ValueError('Invalid element name')
+            node = {'tag': strings[idx], 'text': [], 'children': []}
+            if stack: stack[-1]['children'].append(node)
+            else: root = node
+            stack.append(node)
+        elif typ == 0x0104 and stack:
+            idx = int.from_bytes(data[offset+16:offset+20], 'little')
+            if idx < len(strings): stack[-1]['text'].append(strings[idx])
+        elif typ == 0x0103 and stack:
+            stack.pop()
+        offset += size
+    return root
+
+
+def extract_defaults_map(apk):
+    try: tree = binary_xml_text_tree(apk.read('res/xw.xml'))
+    except KeyError: return {}
+    if not tree or tree.get('tag') != 'defaultsMap': return {}
+    result = {}
+    for entry in tree.get('children', []):
+        fields = {child['tag']: ''.join(child.get('text', [])) for child in entry.get('children', [])}
+        if fields.get('key') and 'value' in fields: result[fields['key']] = fields['value']
+    return result
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("apk", type=Path)
@@ -64,7 +121,9 @@ def main() -> None:
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     dex_entries, native_entries, other_entries = [], [], []
     all_strings: set[str] = set()
+    default_config = {}
     with zipfile.ZipFile(apk) as zf:
+        default_config = extract_defaults_map(zf)
         for info in zf.infolist():
             name = info.filename
             if name.endswith(".dex"):
@@ -88,6 +147,7 @@ def main() -> None:
         "resource_inventory_sample": other_entries[:100],
         "http_urls_found_in_dex": urls,
         "keyword_strings_found_in_dex": keywords,
+        "compiled_resource_defaults_res_xw_xml": default_config,
         "limitations": [
             "This is a static inventory, not Java/Kotlin decompilation.",
             "DEX strings can be unused, obsolete, dynamically assembled, or obfuscated.",
@@ -99,7 +159,7 @@ def main() -> None:
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: report[k] for k in (
         "input", "size_bytes", "sha256", "dex_files", "native_libraries",
-        "http_urls_found_in_dex", "keyword_strings_found_in_dex"
+        "http_urls_found_in_dex", "keyword_strings_found_in_dex", "compiled_resource_defaults_res_xw_xml"
     )}, indent=2, ensure_ascii=False))
 
 
