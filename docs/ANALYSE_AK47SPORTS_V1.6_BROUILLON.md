@@ -360,3 +360,14 @@ Le DEX contient également un avertissement de copyright déclarant que l'applic
 **Ce qui est établi :** menu, fragments associés, stockage local des playlists et structure JSON attendue pour les objets chaîne.
 
 **Ce qui reste à identifier :** l'API ou le mécanisme qui fournit le JSONArray, la provenance des valeurs `api` et `type`, et la façon dont le catalogue est actualisé. Les URL et licences de flux ne sont ni testées ni réutilisées.
+
+
+## Parcours des playlists et réponses du fragment chaînes — 16 décembre 2026
+
+Le traçage DEX complémentaire a confirmé trois parcours de données :
+
+1. **Import local M3U/M3U8 :** le sélecteur de fichier `Lv5/q;` vérifie le nom et le type MIME, lit le fichier choisi via `ContentResolver` et transmet son contenu au fragment `Lv5/r;`. Les extensions reconnues comprennent `.m3u` et `.m3u8`.
+2. **Ajout par API de playlist :** le gestionnaire `Lq5/o;` construit une requête de type Xtream Codes avec le chemin standard `/get.php` et le paramètre `type=m3u`, puis transmet les arguments `api` et `type` au fragment `Lv5/i;`. Un autre parcours `Lb6/c;` construit également un argument `api` à partir de la préférence `api_host`.
+3. **Traitement des réponses :** le callback `Lod/a;.b(String, boolean)` distingue le type `m3u`. Selon le type, il appelle `Lv5/i;.W(String)` ou convertit le texte reçu en `JSONArray` puis appelle `Lv5/i;.S(JSONArray)`.
+
+Cela confirme des mécanismes d'import et de parsing, pas l'accès à un serveur particulier. L'API catalogue globale, la destination effective de `api_host`, la disponibilité des serveurs et les droits des contenus restent non vérifiés. Aucun lien de flux ni identifiant n'a été testé ou réutilisé.
