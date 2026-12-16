@@ -269,3 +269,61 @@ Plusieurs méthodes internes ont des noms très courts (A/B/C, w/x/y/z, etc.), c
 5. AppDatabase : déterminer si des données de catalogue sont mises en cache localement.
 
 Le détail des méthodes obfusquées devra être établi par lecture des instructions DEX ou une décompilation complète. Aucun comportement n'est déduit de leur seul nom.
+
+## Traçage statique des méthodes DEX — lecteur, démarrage et lecteur flottant (16 décembre 2026)
+
+Cette étape lit les tables de méthodes et les instructions Dalvik des corps de méthodes ciblés. Elle ne lance pas l'APK. Les appels aux classes obfusquées sont rapportés sous leur nom DEX exact ; leur fonction n'est pas devinée.
+
+### PlayerActivity : lecteur intégré
+
+Le corps de PlayerActivity.onCreate() lie un PlayerView Media3 à l'interface et installe les commandes d'interface. Il vérifie aussi la présence de la fonctionnalité Android PiP et appelle le gestionnaire interne de chargement d'intent.
+
+La méthode PlayerActivity.A(String, String, String, String, Map) est le point de construction/configuration du lecteur :
+
+- prépare une configuration de lecture et des préférences vidéo ;
+- traite les en-têtes HTTP reçus sous forme de Map, avec une normalisation particulière de user-agent ;
+- construit un DashMediaSource.Factory et crée une source DASH ;
+- installe la source dans le moteur de lecture interne et attache le moteur à androidx.media3.ui.PlayerView ;
+- configure notamment le maintien de l'écran allumé et des contrôles du lecteur ;
+- contient une construction de configuration DRM avec UUID et une structure de paramètres ; les noms Widevine/ClearKey apparaissent dans la méthode de préparation des liens, mais les conditions d'activation et la licence effective restent à établir.
+
+La méthode PlayerActivity.y(Intent) lit des données d'Intent et des préférences, puis appelle la méthode A(...) pour initialiser la lecture. Elle traite aussi des paramètres de lien, du titre, d'une liste de liens, de la position et d'indicateurs de lecture. Les chaînes observées incluent links_model, api_host, app.txt, drmlicense, drmscheme, widevine, clearkey, isEncoded, links et player_called.
+
+Conclusion vérifiée : l'APK contient un lecteur Android Media3/ExoPlayer intégré, et pas seulement un renvoi vers un lecteur externe. Les instructions observées montrent aussi une prise en charge du chemin DASH et des paramètres d'en-têtes. La prise en charge effective de chaque protocole/DRM ne doit pas être déduite de la seule présence de chaînes.
+
+### FloatingPlayer : lecteur flottant
+
+FloatingPlayer.onStartCommand() démarre un service foreground avec une notification, récupère le WindowManager, gonfle une vue de lecteur flottant, construit des WindowManager.LayoutParams, ajoute la vue à la fenêtre et conserve les objets de lecteur dans une liste. FloatingPlayer.onDestroy() retire les vues de la fenêtre, libère le moteur de lecture interne et vide la liste.
+
+Conclusion vérifiée : le composant est un lecteur flottant superposé à l'interface Android, distinct du PiP système déclaré pour PlayerActivity. Son usage dépend des permissions et conditions Android correspondantes.
+
+### MainActivity : écran principal et navigation
+
+MainActivity.onCreate() gonfle l'interface, configure une Toolbar, un DrawerLayout et une NavigationView, installe un écouteur de sélection d'onglets et des éléments de menu. Des fragments sont ensuite ajoutés/remplacés par les méthodes internes A/B/C/D.
+
+Dans le même onCreate(), l'application lit une ressource brute via Resources.openRawResource(), assemble son contenu, le convertit en JSONObject et enregistre/consulte des préférences locales. La chaîne is_tv est utilisée pour distinguer le mode TV. Le contenu exact de la ressource brute n'est pas encore associé à une source de catalogue certaine.
+
+Conclusion vérifiée : MainActivity gère une navigation à fragments et charge au moins une ressource JSON locale. L'origine distante des données de catalogue n'est pas encore déterminée.
+
+### SplashActivity : configuration distante et démarrage
+
+SplashActivity.x() vérifie l'état de connectivité, prépare une tâche asynchrone, lit un XML de valeurs par défaut et construit une Map/JSONObject. La méthode utilise ensuite un service de configuration obfusqué (types tc/* et sc/* dans le DEX), consulte un SharedPreferences et enchaîne plusieurs tâches asynchrones. Les chaînes FirebaseRemoteConfig, minimum_fetch_interval_in_seconds, api_host et https://error_pro.com sont présentes dans ce chemin.
+
+SplashActivity.z(String) enregistre une chaîne sous une préférence locale puis relance le chemin x()/w().
+
+Conclusion prudente : le code de démarrage contient un chemin de configuration asynchrone compatible avec l'utilisation de Firebase Remote Config et une valeur par défaut api_host. Les appels obfusqués n'ont pas encore été résolus jusqu'aux méthodes Firebase précises (fetch, activate ou getString). Il est donc prématuré d'affirmer quelle URL est réellement téléchargée ou utilisée.
+
+### Conséquences concrètes pour mhanusfls
+
+1. Pour reconstruire le lecteur, utiliser Media3 avec une architecture explicite : MediaItem, MediaSource DASH/HLS selon les flux autorisés, gestion des en-têtes, lifecycle, PiP et contrôles.
+2. Construire le lecteur flottant comme une fonctionnalité optionnelle et transparente, avec permission overlay expliquée à l'utilisateur ; ne pas recopier automatiquement les permissions intrusives de l'APK.
+3. Garder le catalogue et la configuration séparés : le menu/fragments appartient à l'interface ; la source de données doit être définie séparément et documentée.
+4. Ne pas reprendre les domaines, clés DRM, licences ou liens de flux de l'APK comme sources de contenu. Utiliser uniquement des API et flux pour lesquels l'utilisateur détient les droits.
+5. Conserver une configuration distante propre, documentée et sécurisée dans mhanusfls, sans copier le mécanisme opaque de l'application originale.
+
+### Ce qui reste à confirmer
+
+- Identifier le contenu de la ressource brute ouverte dans MainActivity et ses champs JSON.
+- Résoudre les classes obfusquées tc/* et sc/* utilisées par SplashActivity pour confirmer les appels Firebase exacts.
+- Identifier les paramètres d'Intent qui alimentent PlayerActivity, sans tester ni contourner de protections de flux.
+- Faire compiler le projet mhanusfls après intégration des fonctions reconstruites ; aucune compilation n'est revendiquée dans ce rapport.
