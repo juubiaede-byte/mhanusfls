@@ -158,3 +158,47 @@ L'examen direct de `q5.s` confirme le stockage et l'ouverture des playlists enre
 7. **Diagnostics** : événements réseau minimisés (hôte, méthode, horodatage, statut, catégorie), sans URL complète ni données de compte.
 
 Cette séquence permet de tester chaque couche indépendamment avant de toucher au lecteur. Le prototype WebView existant n'est pas la base de cette reconstruction native et ne remplace aucun de ces modules.
+
+
+## Nouvelle trace : contrat de données transmis au lecteur
+
+La classe Parcelable `w5.g` permet de confirmer le contrat entre la sélection d'une chaîne et `PlayerActivity`.
+
+### Modèle de lien `w5.g`
+
+Le modèle contient les champs suivants (noms JSON réellement lus par son parseur) :
+
+- `name` : libellé du lien.
+- `link` : valeur de lien transmise au lecteur.
+- `api` : valeur facultative associée à la résolution du lien.
+- `tokenApi` : valeur facultative associée à l'API de résolution.
+- `audio` : paramètre audio, valeur par défaut historique `pronull`.
+- `scheme` : entier, valeur par défaut 0.
+- `secure_decoder` : booléen, valeur par défaut false.
+- `visible` : propriété de filtrage du tableau, vraie par défaut ; les entrées explicitement invisibles sont ignorées.
+
+Les valeurs de `link`, `api` et `tokenApi` peuvent contenir des adresses ou des informations d'accès : elles ne doivent pas être recopiées dans des journaux, des exemples publics ou des diagnostics.
+
+### Passage à PlayerActivity
+
+- L'activité reçoit normalement un extra Parcelable nommé `links_model`.
+- Elle extrait le modèle, puis transmet ses champs au point d'initialisation du lecteur.
+- Le chemin d'ouverture par URI externe est distinct : l'activité lit les données URI, déclenche aussi une récupération de configuration `app.txt`, puis traite certains paramètres de lecture.
+- Le point d'initialisation du lecteur est une méthode volumineuse dont JADX n'a pas restitué le corps exécutable (868 instructions omises). Il serait donc imprudent de prétendre avoir reconstitué exactement toutes les branches de sélection de source, de DRM ou de décodeur.
+- Le code lisible confirme néanmoins que l'activité s'appuie sur un `PlayerView` Media3 et qu'elle conserve le modèle de lien pour les changements de source.
+
+### Transformation M3U
+
+Le fragment `v5.i.W(String)` transforme les entrées analysées en objets de catalogue. Pour chaque entrée exploitable, il prépare un objet de chaîne et un tableau JSON de lien contenant notamment un libellé, un champ de chaîne, le lien et le schéma ; il transporte aussi les métadonnées d'API disponibles. Les groupes M3U deviennent des onglets de catégories. Cette transformation constitue un contrat de données utile pour écrire des tests de parseur indépendants.
+
+### Tests de compatibilité à écrire avant l'intégration du lecteur
+
+1. JSON valide avec un lien visible et les champs facultatifs absents.
+2. JSON contenant plusieurs liens et une entrée `visible=false`.
+3. Playlist M3U avec plusieurs groupes, logos et métadonnées.
+4. Source locale lisible et source locale absente/refusée.
+5. Réponse réseau vide, HTTP non réussi, JSON invalide et M3U mal formée.
+6. Modèle de lecture incomplet : lien vide, schéma inconnu ou API absente.
+7. Aller-retour Parcelable du modèle, sans fuite de ses champs sensibles dans les logs.
+
+**Décision :** implémenter d'abord un modèle neutre de lien et un parseur de playlists avec jeux de données synthétiques. L'adaptateur vers le lecteur original devra rester en attente tant que le corps de la méthode d'initialisation (et ses dépendances exactes) n'est pas validé. Ne pas remplacer cette méthode par un appel Media3 simplifié qui pourrait casser les comportements historiques.
