@@ -59,7 +59,20 @@ onCreate() :
 - utilise SharedPreferences ;
 - tient compte de la clé is_tv pour le mode TV.
 
-**Conclusion :** l'écran principal utilise une navigation à fragments et lit au moins une ressource JSON embarquée. La provenance du catalogue et le contenu exact de cette ressource restent à identifier.
+### Identification de la ressource JSON
+
+Le croisement du bytecode DEX avec la table `resources.arsc` identifie deux ressources candidates référencées par les champs statiques obfusqués `Lo5/n;.load` et `Lo5/n;.live_anim` :
+
+| Nom | ID Android | Fichier APK | Contenu identifié |
+|---|---:|---|---|
+| `load` | `0x7f120003` | `res/f2.json` | Animation Lottie « Loading » |
+| `live_anim` | `0x7f120002` | `res/tP.json` | Animation Lottie « Live Icon Lottie » |
+
+Le code charge les deux identifiants, construit une collection et en sélectionne un avant l'appel à `openRawResource()`. La condition exacte de sélection reste à tracer.
+
+**Correction importante :** le JSON lu dans cette partie de `MainActivity` correspond à une animation locale, pas au catalogue des chaînes ou des matchs. Le catalogue n'est donc toujours pas identifié.
+
+**Conclusion :** l'écran principal utilise une navigation à fragments et charge conditionnellement l'une de deux animations Lottie locales. La provenance des données du catalogue reste à identifier.
 
 ## 4. SplashActivity — configuration distante
 
