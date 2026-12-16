@@ -94,3 +94,37 @@ Une autre méthode, `l5.a.t(JSONObject,...)`, lit les champs `channel` et `playl
 - Ne pas modifier le fonctionnement des requêtes ni leur politique de redirection dans le cadre de l'ajout des diagnostics.
 
 La classe de client réseau est partagée par plusieurs chemins ; avant toute modification du code original, il faudra vérifier les constructeurs et les usages complets de `l5.a.v()` pour éviter de perturber les requêtes de lecture.
+
+
+## Nouvelle trace : de la playlist à l'écran des chaînes
+
+L'examen des fragments `v5.i`, `q5.s` et des callbacks associés précise le flux :
+
+### 1. Ouverture d'une source
+- Le fragment de chaînes `v5.i` reçoit deux arguments : `api` (adresse ou chemin de source) et `type` (type de source).
+- Pour une source locale dont le chemin commence par `/storage`, le fragment démarre un traitement local dans un thread séparé.
+- Pour une source distante, il sépare éventuellement l'adresse et les en-têtes encodés par un séparateur `|`, puis appelle le client HTTP applicatif `l5.a.m(...)`.
+- Le code génère un identifiant de session interne pour le chargement, sans que cet identifiant soit une adresse de source.
+
+### 2. Transformation de la réponse
+- Le callback du fragment distingue une réponse de type JSON et le chemin de parsing M3U.
+- Pour une réponse JSON, chaque élément peut contenir un champ `channel` qui est lui-même une chaîne JSON. Le code lit notamment `name`, `logo`, `links` et `link_names`, en ignorant les éléments dont `visible` vaut false.
+- Pour une réponse M3U, `v5.i.W(String)` appelle `c6.c.q(String)`, puis convertit les entrées analysées en objets d'affichage. Les informations de nom, logo, métadonnées et liens sont transformées en objets internes destinés à la liste des chaînes.
+- Les données obtenues sont conservées dans l'état de l'application pendant l'affichage et utilisées par l'adaptateur de liste.
+
+### 3. Playlists enregistrées par l'utilisateur
+- L'écran de gestion utilise une préférence partagée nommée `list` pour conserver un ensemble de playlists.
+- Chaque entrée stockée représente un titre, une adresse de base et, le cas échéant, des champs de compte de playlist.
+- À la sélection d'une playlist avec identifiants, l'application construit une requête de type `get.php` avec les paramètres nécessaires et passe le résultat au fragment de chaînes comme source M3U.
+- Pour le type `custom`, le code ajoute le préfixe `api_host` à l'adresse relative enregistrée. Les valeurs réelles de ces entrées ne sont pas exposées dans ce rapport.
+
+### 4. Résolution d'un lien au moment de la lecture
+- Une entrée JSON de lecture peut fournir les champs `channel` et `playlist`.
+- Le champ `playlist` peut contenir une adresse et des données d'en-tête séparées par un délimiteur ; le code reconstruit ces en-têtes, puis déclenche une requête via le client HTTP partagé.
+- Le résultat est transmis au composant de lecture par un callback. En cas de données JSON manquantes ou invalides, le code utilise une valeur de repli d'erreur.
+- Cela confirme que l'adresse présentée dans une playlist et la ressource finalement remise au lecteur peuvent être deux étapes différentes.
+
+### 5. Architecture réseau à préserver
+Le client HTTP partagé est construit dans `l5.a.v()`, puis utilisé par `l5.a.K(...)`. Il applique les en-têtes transmis, exécute la requête de façon asynchrone et remet le résultat au callback. Une reconstruction devra préserver ce contrat (GET/POST, en-têtes requis, callbacks, redirections) sans exposer les données de compte.
+
+**Limite importante :** cette analyse décrit les mécanismes présents dans le code décompilé. Elle ne prouve pas quelles sources distantes sont actives aujourd'hui, ne donne pas de catalogue utilisable et ne constitue pas une autorisation d'accéder à des flux tiers.
