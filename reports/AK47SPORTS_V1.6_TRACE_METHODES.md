@@ -104,3 +104,41 @@ La méthode z(String) écrit une valeur en SharedPreferences puis relance le che
 4. Implémenter ces fonctionnalités autorisées dans mhanusfls et lancer une compilation GitHub Actions.
 
 Aucune compilation du projet n'est revendiquée dans ce rapport.
+
+
+## Cartographie complémentaire des fragments — 16 décembre 2026
+
+Le traçage des écouteurs de menu et des fragments obfusqués permet de préciser la structure fonctionnelle de l'écran principal.
+
+### Menu et fragments associés
+
+- Le gestionnaire de menu `Lp5/d;` associe l'entrée **Playlists/IPTV** au fragment `Lv5/r;`.
+- La même classe associe **Network Stream** au fragment `Lv5/p;`.
+- Les entrées **Football Score** et **Cricket Score** sont également présentes dans le menu.
+- Le gestionnaire `Lp5/d;` configure aussi un panneau de préférences du lecteur flottant.
+- Un texte d'avertissement de copyright dans le DEX indique que l'application ne diffuse pas elle-même les chaînes et que les liens de diffusion proviennent de sites tiers. Ce texte est une déclaration de l'application, pas une vérification indépendante des droits de chaque source.
+
+### Fragment des chaînes
+
+Le fragment obfusqué `Lv5/i;` gonfle la ressource de layout `fragment_channel` et utilise un RecyclerView. Sa méthode `S(JSONArray)` lit les clés JSON suivantes :
+
+| Clé JSON | Traitement observé |
+|---|---|
+| `channel` | chaîne obligatoire |
+| `visible` | booléen facultatif |
+| `name` | nom |
+| `logo` | logo |
+| `links` | liens |
+| `is_playlist` | booléen facultatif |
+| `link_names` | tableau facultatif |
+
+La méthode `v(Bundle)` lit aussi les arguments `api` et `type` du fragment. Cela indique que le fragment reçoit au moins ces deux paramètres, mais ne révèle pas à lui seul quel serveur les fournit ni comment la réponse est obtenue.
+
+### Playlists et saisie manuelle
+
+- Le fragment `Lv5/r;` utilise le layout `fragment_playlist` et charge une collection sauvegardée dans les préférences partagées, sous la clé `list`. Les entrées sont découpées avec le séparateur `*`.
+- Le fragment `Lv5/p;` utilise le layout `fragment_ns`. Les vues liées à ce layout comprennent des champs URL, User-Agent, Referer, Origin, Cookie, un sélecteur DRM et un bouton de lecture. Ce constat décrit l'interface présente dans l'APK ; il ne constitue pas une instruction de contournement de contrôle d'accès.
+
+### Conclusion et limites
+
+La structure du menu, les types de fragments et le schéma JSON attendu pour les objets chaîne sont désormais mieux identifiés. **La source réelle du catalogue, l'API qui fournit le JSONArray et la façon dont les arguments `api`/`type` sont construits restent à établir.** Aucune URL de flux ni licence n'a été testée ou réutilisée.
