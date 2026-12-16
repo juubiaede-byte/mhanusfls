@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, draft/analyse-ak47sports-v1.6]
   workflow_dispatch:
 permissions:
   contents: read
