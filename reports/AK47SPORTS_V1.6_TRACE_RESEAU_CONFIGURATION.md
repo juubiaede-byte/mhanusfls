@@ -1,0 +1,33 @@
+# Trace réseau et configuration — AK47Sports V1.6
+
+## État
+Analyse statique de l'APK original, SHA-256 `155c60abca8963de55d1c39d875b0defb331b948bd8c55c1ee2b7b2a65d66643`. Le workflow JADX a produit 5 400 fichiers avec 19 erreurs ; certaines méthodes restent donc incomplètes.
+
+## Éléments confirmés dans le code décompilé
+
+### Chargement de la configuration
+- `SplashActivity.w(String)` vérifie d'abord l'état de connectivité avec `y()`.
+- Si le réseau est disponible, il appelle `l5.a.m(this, str.concat("app.txt"), null, callback, !this.f1372c0)`.
+- `SplashActivity.z(String)` écrit `https://error_pro.com` dans la préférence `api_host` lors d'un échec, puis relance la méthode de configuration au premier échec ; après d'autres tentatives, elle affiche un panneau d'erreur.
+- `PlayerActivity` relit également `api_host` et demande `api_host + "app.txt"` lors de son initialisation.
+- `MainActivity` lit des champs de configuration de l'objet de l'application pour afficher/masquer les entrées Football et Cricket selon que les URL correspondantes commencent par `http`.
+- `WebActivity` reçoit une URL par Intent et la charge dans une WebView.
+
+### Transport réseau
+- La méthode `l5.a.m(...)` délègue à `l5.a.K(...)`.
+- Dans `K`, le client construit une requête HTTP GET (ou POST selon le paramètre), affecte l'URL, puis l'exécute de façon asynchrone avec un callback.
+- Les classes réseau décompilées utilisent un client de type OkHttp (packages obfusqués `kf`, `fd`).
+- Le corps de réponse et son parsing sont traités dans des callbacks qui ne sont pas encore suffisamment reconstruits pour affirmer le schéma JSON exact de `app.txt`.
+
+## Ce qui reste inconnu
+- La valeur initiale exacte de l'hôte `str` dans le flux de démarrage.
+- Le contenu réel et le schéma du fichier `app.txt`.
+- La relation exacte entre la ressource XML `api_url` et la préférence `api_host`.
+- Les endpoints de catalogue et la manière dont les playlists sont récupérées.
+- Le rôle précis de Firebase Remote Config : des classes et chaînes existent, mais l'utilisation effective n'est pas démontrée par les méthodes lisibles.
+
+## Conséquence pour la réintégration
+Ne pas remplacer le mécanisme original par une URL supposée. La prochaine étape sûre est de suivre les callbacks de `SplashActivity` et les classes de configuration obfusquées, puis de reconstruire les écrans originaux autour d'un adaptateur réseau transparent. Les diagnostics du prototype mhanusfls ne capturent que le trafic WebView ; ils ne journalisent pas encore le trafic HTTP du client réseau natif ni les requêtes Media3.
+
+## Build du prototype
+Le workflow GitHub Actions `49929585729` a terminé avec succès et a produit l'artefact `mhanusfls-debug-apk`. Ce build est un prototype WebView de test, pas une reconstruction de l'APK AK47Sports V1.6. Il ne doit pas être présenté comme une version finale qui conserve toutes les fonctions de l'original.
