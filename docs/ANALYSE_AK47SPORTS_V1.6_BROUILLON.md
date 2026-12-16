@@ -179,3 +179,26 @@ Le rapport détaillé est dans `reports/AK47SPORTS_V1.6_AUDIT_STATIQUE.md`. L'ou
 **Conséquence pour la reconstruction :** le lecteur Media3/ExoPlayer est désormais une piste technique concrète à examiner avant de choisir une implémentation. Il ne faut pas remplacer arbitrairement ce lecteur par VLC externe : VLC reste uniquement une fonction prototype d'ouverture d'une URL fournie par l'utilisateur.
 
 **Limite inchangée :** JADX n'a pas encore été exécuté avec succès dans cet environnement. Les classes Java/Kotlin de l'application et les appels exacts à Remote Config ne sont donc pas encore identifiés.
+
+
+## Décodage des valeurs par défaut — 16 décembre 2026
+
+Le fichier compilé res/xw.xml a maintenant été décodé (table de chaînes + événements XML binaires). La structure defaultsMap donne les associations exactes suivantes :
+
+- api_url → https://zerohazaarop.store/
+- telegram_url → https://t.me/ak47sportstvapk
+- web_url → https://t.me/ak47sportstvapk
+
+Cela confirme que le domaine est intégré comme valeur par défaut et que les deux clés de liens pointent vers le même lien Telegram dans cette ressource. Cela ne confirme pas que le domaine est appelé au lancement, ni qu'une configuration distante est effectivement récupérée. La présence des classes Firebase Remote Config dans le DEX reste un indice de dépendance, pas une preuve d'exécution.
+
+Le test local sur l'APK originale a reproduit les trois couples clé/valeur. Le décodeur est limité à la table de chaînes et aux nœuds texte de cette ressource ; il ne remplace pas JADX/APKTool.
+
+### Registre de vérification — mise à jour
+
+| Sujet | État |
+|---|---|
+| Valeurs exactes du defaultsMap dans res/xw.xml | Vérifiées |
+| api_url utilisé effectivement au démarrage | Non confirmé |
+| Remplacement des valeurs par Firebase Remote Config | Non confirmé |
+| Domaine actuel / disponibilité du serveur | Non testé |
+| Source effective des flux | Non identifiée |
