@@ -1,6 +1,7 @@
 package com.mhanusfls.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -12,6 +13,19 @@ public class MainActivity extends Activity {
     private WebView webView;
 
     private final class PlayerBridge {
+        @JavascriptInterface
+        public void openPlayer(String rawUrl) {
+            runOnUiThread(() -> {
+                Intent intent = PlayerActivity.createIntent(MainActivity.this, rawUrl);
+                if (intent == null) {
+                    Toast.makeText(MainActivity.this,
+                            "Adresse HTTP/HTTPS invalide.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                startActivity(intent);
+            });
+        }
+
         @JavascriptInterface
         public void openVlc(String rawUrl) {
             runOnUiThread(() -> {
