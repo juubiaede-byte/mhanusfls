@@ -342,3 +342,21 @@ Les champs statiques correspondants sont déclarés sous le type DEX obfusqué `
 **Correction de l'hypothèse précédente :** le JSON lu par cette partie de `MainActivity` correspond à une animation locale, pas au catalogue des chaînes ou des matchs. Le catalogue n'est donc toujours pas identifié. Cette correction est également reportée dans `reports/AK47SPORTS_V1.6_TRACE_METHODES.md`.
 
 Aucune ressource de diffusion, licence DRM ou URL de flux n'a été extraite ou testée dans cette étape.
+
+
+## Cartographie des fragments et du modèle des chaînes — 16 décembre 2026
+
+Le traçage DEX du gestionnaire de menu `Lp5/d;` et des fragments associés a permis de confirmer :
+
+- **Playlists/IPTV** ouvre le fragment `Lv5/r;` (`fragment_playlist`). Celui-ci lit une collection locale sauvegardée dans SharedPreferences sous la clé `list`; les éléments enregistrés sont séparés par le caractère `*`.
+- **Network Stream** ouvre le fragment `Lv5/p;` (`fragment_ns`). Son interface comporte des champs URL, User-Agent, Referer, Origin, Cookie, un sélecteur DRM et un bouton de lecture.
+- **Football Score** et **Cricket Score** sont aussi des entrées de menu.
+- Un réglage du lecteur flottant est présent dans le menu.
+
+Le fragment `Lv5/i;` gonfle le layout `fragment_channel` et traite un JSONArray. Les champs JSON observés sont `channel`, `visible`, `name`, `logo`, `links`, `is_playlist` et `link_names`. Ses arguments de fragment incluent les clés `api` et `type`.
+
+Le DEX contient également un avertissement de copyright déclarant que l'application ne diffuse pas elle-même les chaînes et que les liens sont disponibles sur des sites tiers. Cette déclaration est rapportée comme texte présent dans l'application, sans validation indépendante de la légalité des sources.
+
+**Ce qui est établi :** menu, fragments associés, stockage local des playlists et structure JSON attendue pour les objets chaîne.
+
+**Ce qui reste à identifier :** l'API ou le mécanisme qui fournit le JSONArray, la provenance des valeurs `api` et `type`, et la façon dont le catalogue est actualisé. Les URL et licences de flux ne sont ni testées ni réutilisées.
