@@ -1,0 +1,93 @@
+# Traçage statique DEX — AK47Sports V1.6
+
+Date : 16 décembre 2026  
+APK analysée : AK47Sports_V1.6.apk  
+SHA-256 : 155c60abca8963de55d1c39d875b0defb331b948bd8c55c1ee2b7b2a65d66643
+
+## Méthode
+
+Lecture des tables DEX et des instructions des corps de méthodes des classes applicatives ciblées. Analyse hors ligne, sans exécution de l'APK et sans requête réseau. Les classes obfusquées restent identifiées par leurs descripteurs DEX.
+
+## 1. PlayerActivity — lecteur intégré
+
+### Points d'entrée observés
+
+- onCreate() instancie/lie la vue androidx.media3.ui.PlayerView et configure les contrôles.
+- onCreate() vérifie la fonctionnalité système android.software.picture_in_picture.
+- y(Intent) lit des données de l'intent et des préférences, puis appelle A(...).
+- A(String, String, String, String, Map) configure le moteur et la source média.
+
+### Appels et comportements vérifiés dans A(...)
+
+- Construction de androidx.media3.exoplayer.dash.DashMediaSource$Factory.
+- Création d'une source DASH via DashMediaSource.Factory.e(...).
+- Attachement de la source au moteur de lecture interne.
+- Attachement du moteur à PlayerView via PlayerView.setPlayer(...).
+- Traitement d'une Map d'en-têtes, avec traitement explicite de la clé user-agent.
+- Préférences de lecture, maintien de l'écran allumé et commandes du lecteur.
+- Construction d'une configuration DRM à partir d'un UUID et de paramètres dédiés.
+
+La méthode y(Intent) contient les chaînes de paramètres : links_model, api_host, app.txt, drmlicense, drmscheme, widevine, clearkey, title, isEncoded, links, position et player_called.
+
+**Conclusion :** il s'agit bien d'un lecteur intégré Media3/ExoPlayer, avec un chemin DASH et un mécanisme de paramètres d'en-têtes. La présence de chaînes Widevine/ClearKey et d'une configuration DRM ne prouve pas que toutes les variantes sont actives ni qu'une licence particulière est accessible.
+
+## 2. FloatingPlayer — lecteur flottant
+
+onStartCommand() :
+- démarre le service foreground avec une notification ;
+- obtient le WindowManager ;
+- gonfle une vue dédiée ;
+- crée des WindowManager.LayoutParams ;
+- ajoute la vue à la fenêtre Android ;
+- conserve les composants du lecteur dans une liste.
+
+onDestroy() :
+- retire les vues de la fenêtre ;
+- libère le moteur de lecture ;
+- vide la liste des composants.
+
+**Conclusion :** FloatingPlayer est un lecteur flottant basé sur une fenêtre superposée. Il est distinct du mode PiP système déclaré pour PlayerActivity.
+
+## 3. MainActivity — navigation et données locales
+
+onCreate() :
+- gonfle l'interface ;
+- configure Toolbar, DrawerLayout et NavigationView ;
+- installe les écouteurs de navigation ;
+- utilise des transactions de fragments ;
+- ouvre une ressource brute avec Resources.openRawResource(), lit son contenu, puis construit un JSONObject ;
+- utilise SharedPreferences ;
+- tient compte de la clé is_tv pour le mode TV.
+
+**Conclusion :** l'écran principal utilise une navigation à fragments et lit au moins une ressource JSON embarquée. La provenance du catalogue et le contenu exact de cette ressource restent à identifier.
+
+## 4. SplashActivity — configuration distante
+
+La méthode x() :
+- vérifie la connectivité ;
+- prépare des tâches asynchrones ;
+- lit un XML de valeurs par défaut et construit une Map/JSONObject ;
+- appelle des classes de configuration obfusquées (tc/* et sc/*) ;
+- consulte des SharedPreferences ;
+- contient les chaînes FirebaseRemoteConfig, minimum_fetch_interval_in_seconds, api_host et https://error_pro.com.
+
+La méthode z(String) écrit une valeur en SharedPreferences puis relance le chemin de démarrage.
+
+**Conclusion prudente :** le code de démarrage contient un chemin de configuration asynchrone compatible avec Firebase Remote Config. Les appels exacts fetch/activate/getString ne sont pas encore attribués aux méthodes obfusquées. L'URL réellement récupérée et utilisée n'est donc pas confirmée.
+
+## 5. Architecture recommandée pour mhanusfls
+
+- Lecteur : AndroidX Media3, avec source DASH/HLS pour les contenus autorisés, en-têtes explicitement documentés, lifecycle et PiP.
+- Lecteur flottant : optionnel, avec permission overlay demandée de façon transparente et uniquement si nécessaire.
+- Catalogue : couche de données indépendante de l'interface et de la configuration.
+- Configuration : service distant propre, documenté et sécurisé, sans réutiliser aveuglément les domaines ou paramètres opaques de l'APK.
+- DRM et sources : ne pas réutiliser des licences, clés, liens ou flux extraits de l'application. Intégrer uniquement des flux et API dont les droits d'accès sont détenus.
+
+## 6. Étapes encore ouvertes
+
+1. Décoder le contenu de la ressource brute lue par MainActivity.
+2. Résoudre les appels obfusqués tc/* et sc/* pour confirmer les opérations Remote Config.
+3. Cartographier les extras d'Intent entre l'écran de catalogue et PlayerActivity.
+4. Implémenter ces fonctionnalités autorisées dans mhanusfls et lancer une compilation GitHub Actions.
+
+Aucune compilation du projet n'est revendiquée dans ce rapport.
