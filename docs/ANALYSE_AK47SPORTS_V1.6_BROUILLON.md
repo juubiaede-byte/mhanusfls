@@ -202,3 +202,36 @@ Le test local sur l'APK originale a reproduit les trois couples clé/valeur. Le 
 | Remplacement des valeurs par Firebase Remote Config | Non confirmé |
 | Domaine actuel / disponibilité du serveur | Non testé |
 | Source effective des flux | Non identifiée |
+
+## Lecture du manifeste Android compilé — 16 décembre 2026
+
+Le manifeste binaire Android a été décodé par lecture statique. Identité et composants déclarés :
+
+- Package : app.aksports.live
+- Version : 1.6 (versionCode 7)
+- Application : app.aksports.live.app.ProApplication
+- Écrans : SplashActivity, MainActivity, WebActivity, SupportActivity, TvActivity, LandscapeActivity et PlayerActivity, tous dans app.aksports.live.activities.
+- Service de lecture flottante : app.aksports.live.services.FloatingPlayer.
+- Service de notifications : app.aksports.live.firebase.PushService.
+- PlayerActivity est déclarée avec supportsPictureInPicture=true.
+- Firebase Remote Config est référencé dans les métadonnées ComponentDiscoveryService, via RemoteConfigRegistrar et FirebaseRemoteConfigKtxRegistrar.
+
+Permissions / paramètres à noter :
+
+- SYSTEM_ALERT_WINDOW (superposition), INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, POST_NOTIFICATIONS, FOREGROUND_SERVICE_MEDIA_PLAYBACK et WAKE_LOCK.
+- REQUEST_INSTALL_PACKAGES et QUERY_ALL_PACKAGES sont également déclarées.
+- usesCleartextTraffic=true est déclaré sur application : le manifeste autorise donc le trafic HTTP non chiffré au niveau de la politique Android, mais cela ne prouve pas qu'un appel HTTP précis est effectué.
+
+Interprétation prudente : le manifeste confirme les noms de composants, les capacités déclarées et l'enregistrement des composants Firebase. Il ne prouve pas que chaque écran/service est effectivement utilisé dans tous les parcours, ni que Remote Config effectue un fetch. La prochaine étape consiste à retrouver dans les classes DEX les références à ces noms et les appels d'initialisation.
+
+## Registre de vérification — manifeste
+
+| Sujet | État |
+|---|---|
+| Package et version APK | Vérifiés dans le manifeste |
+| Noms des activités | Vérifiés dans le manifeste |
+| Service FloatingPlayer | Déclaré dans le manifeste |
+| PlayerActivity PiP | Déclaré dans le manifeste |
+| Firebase Remote Config registrar | Déclaré dans les métadonnées |
+| Permission overlay et HTTP cleartext | Déclarées, usage réel non déterminé |
+| Logique interne des écrans/services | À décompiler |
