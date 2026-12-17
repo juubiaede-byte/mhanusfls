@@ -275,3 +275,18 @@ La dépendance OkHttp 4.12.0 et un point d'enregistrement dans `NetworkDiagnosti
 **Limite de raccordement :** cet intercepteur n'est pas encore branché à un client OkHttp utilisé pour charger le catalogue dans le prototype. Et il ne peut pas être injecté à distance dans l'APK original. Pour observer le flux réseau natif d'AK47Sports, il faut intégrer cet intercepteur au client partagé de la reconstruction (ou modifier le code source original autorisé), en respectant les contrats de callbacks et les en-têtes nécessaires au fonctionnement normal. Il ne faut pas prétendre que le diagnostic voit déjà le catalogue d'AK47Sports.
 
 Aucun workflow Actions n'a été retourné pour le commit de l'intercepteur au moment de cette vérification ; compilation et tests restent non confirmés.
+
+
+## Raccordement OkHttp au lecteur Media3 du prototype
+
+Le point d'instrumentation a été effectivement raccordé au lecteur du prototype `PlayerActivity` :
+- ajout de `media3-datasource-okhttp` à la même version Media3 que les autres modules ;
+- création d'un `OkHttpClient` local au lecteur, avec `SafeNetworkInterceptor` ;
+- création d'un `OkHttpDataSource.Factory` et transmission à `DefaultMediaSourceFactory` ;
+- le lecteur Media3 du prototype utilise désormais cette source de données pour ses requêtes HTTP(S), y compris les ressources HLS/DASH prises en charge.
+
+Le journal peut donc maintenant corréler les événements Media3 avec les hôtes et résultats HTTP observés par OkHttp pour les lectures lancées dans ce prototype. Les chemins, query strings, en-têtes, cookies et corps restent exclus du journal.
+
+**Périmètre exact :** cela observe le lecteur `com.mhanusfls.app` reconstruit, pas l'application installée `app.aksports.live`. Le chargeur de catalogue n'est pas encore reconstruit ni raccordé à ce client. Les serveurs réels ne seront connus qu'après une lecture de flux autorisés dans une version compilée et exécutée.
+
+**Validation :** commits effectués sur `draft/analyse-ak47sports-v1.6`. La recherche de workflow associé au commit le plus récent n'a retourné aucun run ; la compilation et les tests ne sont donc pas confirmés.
