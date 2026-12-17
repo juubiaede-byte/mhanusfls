@@ -17,6 +17,9 @@ import androidx.media3.exoplayer.source.LoadEventInfo;
 import androidx.media3.exoplayer.source.MediaLoadData;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
+import okhttp3.OkHttpClient;
 import androidx.media3.ui.PlayerView;
 
 /**
@@ -85,7 +88,14 @@ public final class PlayerActivity extends Activity {
     private void initializePlayer() {
         if (player != null) return;
 
-        player = new ExoPlayer.Builder(this).build();
+        OkHttpClient httpClient = new OkHttpClient.Builder()
+                .addInterceptor(new SafeNetworkInterceptor(diagnostics))
+                .build();
+        OkHttpDataSource.Factory dataSourceFactory = new OkHttpDataSource.Factory(httpClient);
+        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
+        player = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build();
         playerView.setPlayer(player);
         player.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onLoadStarted(EventTime eventTime, LoadEventInfo loadEventInfo, MediaLoadData mediaLoadData) {
