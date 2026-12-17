@@ -87,23 +87,45 @@ public final class PlaylistParser {
                 String name = channel.optString("name", "");
                 String logo = channel.optString("logo", "");
                 String group = channel.optString("group", "");
-                String uri = channel.optString("link", "");
-                if (uri.isEmpty()) uri = channel.optString("url", "");
-                if (uri.isEmpty()) {
-                    JSONArray links = channel.optJSONArray("links");
-                    if (links != null && links.length() > 0) {
-                        Object first = links.opt(0);
-                        if (first instanceof String) uri = (String) first;
-                        else if (first instanceof JSONObject) {
-                            JSONObject link = (JSONObject) first;
-                            uri = link.optString("link", link.optString("url", ""));
-                        }
-                    } else if (channel.opt("links") instanceof String) {
-                        uri = channel.optString("links", "");
+
+                // The original catalogue can expose several link choices per channel.
+                // Keep every valid HTTP(S) choice so diagnostics can identify each host.
+                JSONArray linkNames = channel.optJSONArray("link_names");
+                JSONArray links = channel.optJSONArray("links");
+                if (links == null) {
+                    String rawLinks = channel.optString("links", "");
+                    if (!rawLinks.isEmpty() && rawLinks.trim().startsWith("[")) {
+                        try { links = new JSONArray(rawLinks); } catch (JSONException ignored) { }
                     }
                 }
-                if (!name.trim().isEmpty() && isHttpUri(uri)) {
-                    entries.add(new PlaylistEntry(name, group, logo, uri));
+
+                if (!name.trim().isEmpty()) {
+                    String direct = channel.optString("link", channel.optString("url", ""));
+                    if (links != null) {
+                        for (int linkIndex = 0; linkIndex < links.length(); linkIndex++) {
+                            Object candidate = links.opt(linkIndex);
+                            String uri = "";
+                            if (candidate instanceof String) uri = (String) candidate;
+                            else if (candidate instanceof JSONObject) {
+                                JSONObject link = (JSONObject) candidate;
+                                uri = link.optString("link", link.optString("url", ""));
+                            }
+                            if (!isHttpUri(uri)) continue;
+                            String label = linkNames != null && linkIndex < linkNames.length()
+                                    ? linkNames.optString(linkIndex, "") : "";
+                            String displayName = label.trim().isEmpty()
+                                    ? (links.length() > 1 ? name + " — Lien " + (linkIndex + 1) : name)
+                                    : name + " — " + label.trim();
+                            entries.add(new PlaylistEntry(displayName, group, logo, uri));
+                        }
+                    } else {
+                        String uri = direct;
+                        if (uri.isEmpty()) {
+                            String rawLinks = channel.optString("links", "");
+                            if (isHttpUri(rawLinks)) uri = rawLinks;
+                        }
+                        if (isHttpUri(uri)) entries.add(new PlaylistEntry(name, group, logo, uri));
+                    }
                 }
             } catch (JSONException ignored) {
                 // Skip malformed entries; continue parsing the remaining playlist.
