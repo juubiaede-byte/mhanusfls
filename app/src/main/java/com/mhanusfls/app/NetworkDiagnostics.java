@@ -20,6 +20,16 @@ final class NetworkDiagnostics {
     private final File file;
     NetworkDiagnostics(Context context) { file = new File(context.getFilesDir(), FILE_NAME); }
 
+    /** Records native Media3 loads without storing media paths, query strings or headers. */
+    synchronized void mediaLoad(Uri uri, String phase, String kind, String detail) {
+        if (uri == null) return;
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (host == null || host.isEmpty()
+                || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))) return;
+        append("MEDIA3_" + clean(phase) + "_" + clean(kind), host, "MEDIA", safeError(detail));
+    }
+
     synchronized void request(WebResourceRequest request) {
         Uri uri = request.getUrl();
         String scheme = uri == null ? "" : String.valueOf(uri.getScheme());
