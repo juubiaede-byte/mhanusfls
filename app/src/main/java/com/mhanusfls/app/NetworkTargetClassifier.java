@@ -15,8 +15,9 @@ final class NetworkTargetClassifier {
             if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
                     || uri.getHost() == null || uri.getUserInfo() != null) return "OTHER";
             String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(Locale.ROOT);
-            if (path.endsWith(".m3u8") || path.endsWith(".m3u") || path.endsWith(".mpd"))
-                return "LIVE_MANIFEST";
+            if (path.endsWith("/app.txt") || path.equals("app.txt")) return "APP_CONFIG";
+            if (path.endsWith(".m3u")) return "M3U_PLAYLIST";
+            if (path.endsWith(".m3u8") || path.endsWith(".mpd")) return "STREAM_MANIFEST";
             if (path.endsWith(".ts") || path.endsWith(".m4s") || path.endsWith(".cmfv")
                     || path.endsWith(".cmfa") || path.endsWith(".aac"))
                 return "MEDIA_SEGMENT";
