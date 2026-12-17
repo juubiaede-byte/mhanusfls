@@ -290,3 +290,17 @@ Le journal peut donc maintenant corréler les événements Media3 avec les hôte
 **Périmètre exact :** cela observe le lecteur `com.mhanusfls.app` reconstruit, pas l'application installée `app.aksports.live`. Le chargeur de catalogue n'est pas encore reconstruit ni raccordé à ce client. Les serveurs réels ne seront connus qu'après une lecture de flux autorisés dans une version compilée et exécutée.
 
 **Validation :** commits effectués sur `draft/analyse-ak47sports-v1.6`. La recherche de workflow associé au commit le plus récent n'a retourné aucun run ; la compilation et les tests ne sont donc pas confirmés.
+
+## Amélioration du classement et mesure de latence
+
+Le diagnostic du prototype distingue désormais explicitement :
+- `APP_CONFIG` pour le fichier `app.txt` ;
+- `M3U_PLAYLIST` pour les playlists `.m3u` ;
+- `STREAM_MANIFEST` pour les manifestes HLS/DASH `.m3u8` et `.mpd` ;
+- `MEDIA_SEGMENT` pour les segments audio/vidéo ;
+- `MEDIA_FILE` pour les fichiers vidéo ;
+- `OTHER_WEB_RESOURCE` pour les autres ressources.
+
+L'intercepteur OkHttp mesure aussi la durée de chaque échange et journalise le résultat HTTP ou la classe d'erreur avec cette durée. Les valeurs de chemin, query string, en-têtes et contenus restent exclues.
+
+Cette classification est indicative : une extension ne prouve pas à elle seule la fonction réelle d'une ressource. Elle évite notamment de confondre automatiquement une playlist `.m3u` avec un manifeste HLS.
