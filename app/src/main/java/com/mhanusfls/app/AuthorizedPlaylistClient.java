@@ -28,7 +28,7 @@ final class AuthorizedPlaylistClient {
 
     AuthorizedPlaylistClient(NetworkDiagnostics diagnostics) {
         client = new OkHttpClient.Builder()
-                .addInterceptor(new SafeNetworkInterceptor(diagnostics))
+                .addNetworkInterceptor(new SafeNetworkInterceptor(diagnostics))
                 .build();
     }
 
