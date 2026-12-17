@@ -239,3 +239,24 @@ Le journal local classe désormais les requêtes WebView par type :
 Chaque événement conserve l'horodatage, le domaine, la méthode, la catégorie et, selon le cas, le statut HTTP ou l'erreur. Les chemins, paramètres de requête, fragments, en-têtes, cookies, jetons et contenus média ne sont pas enregistrés.
 
 **Limite essentielle :** l'instrumentation actuelle est branchée sur les callbacks du WebView du prototype. Elle ne voit pas automatiquement les connexions natives de Media3/ExoPlayer ni les appels OkHttp du binaire d'origine. Elle ne permet donc pas encore d'affirmer qu'elle identifie tous les serveurs Live TV de l'application originale. Une prochaine intégration devra instrumenter explicitement les requêtes réseau du lecteur et du chargeur de catalogue, pour les flux autorisés, sans intercepter ni contourner les protections d'accès.
+
+
+## Mise à jour du prototype — instrumentation Media3
+
+Le prototype de reconstruction possède désormais un écouteur AnalyticsListener sur son lecteur Media3 :
+- événement de début de chargement ;
+- chargement terminé ;
+- erreur de chargement ;
+- hôte de la ressource et classification du type de données (manifeste, média/segment, DRM event ou autre).
+
+Le journal n'enregistre ni le chemin de la ressource, ni les paramètres de requête, ni les en-têtes, ni le corps des réponses. Cette instrumentation est attachée à `PlayerActivity` du prototype `com.mhanusfls.app` uniquement. Elle ne s'injecte pas dans le lecteur original `app.aksports.live`.
+
+Une correction de formatage de `PlayerActivity.java` a également été commitée après inspection du fichier généré : les séquences de saut de ligne littérales ont été remplacées par de vrais retours à la ligne et l'import dupliqué a été supprimé.
+
+### Validation restante
+
+Les commits récents n'ont pas de workflow GitHub Actions associé dans la vérification effectuée. Le code n'est donc pas déclaré compilé ou testé. Le workflow est configuré sur les événements push de la branche, mais aucun résultat n'a été retourné pour ces commits.
+
+### Étape nécessaire pour le trafic natif de l'APK d'origine
+
+Le rapport statique identifie le point de passage applicatif `l5.a.K(...)` et le chemin de ressource média `l5.a.j(...)`. L'instrumentation du prototype ne peut pas observer ces appels dans l'APK original. Pour les intégrer proprement, il faut reconstruire ou adapter le code source correspondant avec une couche de journalisation au niveau du client réseau partagé, puis tester avec des playlists et flux dont l'utilisateur détient l'autorisation. Il ne faut pas inventer de domaine serveur ni déduire qu'une URL statique trouvée dans le DEX est encore active.
