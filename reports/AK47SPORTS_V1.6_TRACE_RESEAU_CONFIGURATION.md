@@ -304,3 +304,27 @@ Le diagnostic du prototype distingue désormais explicitement :
 L'intercepteur OkHttp mesure aussi la durée de chaque échange et journalise le résultat HTTP ou la classe d'erreur avec cette durée. Les valeurs de chemin, query string, en-têtes et contenus restent exclues.
 
 Cette classification est indicative : une extension ne prouve pas à elle seule la fonction réelle d'une ressource. Elle évite notamment de confondre automatiquement une playlist `.m3u` avec un manifeste HLS.
+
+## Vérification approfondie de `l5.a` depuis la décompilation
+
+La lecture directe de `analysis/jadx/sources/l5/a.java` dans l'artefact de décompilation confirme le détail du client applicatif :
+
+- `l5.a.K(...)` construit un objet de requête `fd.c`, lui affecte les en-têtes fournis par l'appelant (`pVar.c()` lorsqu'ils existent), choisit GET ou POST, affecte l'URL, obtient le client partagé via `l5.a.v()`, puis exécute un appel asynchrone avec callback.
+- `l5.a.m(...)` est un wrapper autour de `K(...)` après des contrôles préalables liés à l'état de l'application.
+- `l5.a.v()` crée le client OkHttp partagé à partir du constructeur `kf.u`, puis le transforme en client exécutable `kf.v`.
+- `l5.a.j(...)` est un chemin distinct basé sur la source de données média AndroidX, avec gestion de redirections HTTP 307/308 limitée. Il ne passe pas par le même appel asynchrone de catalogue/configuration.
+- `l5.a.t(JSONObject,...)` lit les champs `channel` et `playlist`, sépare éventuellement des métadonnées d'en-têtes, puis déclenche une requête applicative via `K(...)`.
+
+### Contrôle de certificat observé
+
+Le client partagé enveloppe le `X509TrustManager` système dans `x5.b`. Cette classe refuse les certificats dont le sujet contient certains noms associés à des outils d'interception TLS (HttpCanary, SSLCapture et Packet Capture), puis délègue les autres vérifications au gestionnaire système. C'est un contrôle anti-interception présent dans le code original. Il ne sera ni désactivé ni contourné dans ce projet.
+
+### Ce que cela change pour la suite
+
+Le point d'instrumentation conceptuel du trafic catalogue/configuration est bien le client partagé construit par `l5.a.v()` et utilisé dans `l5.a.K(...)`. Pour une reconstruction autorisée, le diagnostic peut être ajouté comme intercepteur applicatif à ce client tout en conservant la validation TLS d'origine et en ne journalisant que le domaine, la méthode, la catégorie, le statut et la durée. Le chemin média `l5.a.j(...)` doit être instrumenté séparément.
+
+Le dépôt privé de référence contient l'APK et le workflow d'analyse, mais pas un projet Android source original prêt à modifier. La décompilation reste partielle (JADX a signalé 19 erreurs). La reconstruction actuelle ne peut donc pas être présentée comme une instrumentation déjà injectée dans `app.aksports.live`.
+
+### Tests de classification
+
+Les tests unitaires du prototype ont été mis à jour pour distinguer `APP_CONFIG`, `M3U_PLAYLIST` et `STREAM_MANIFEST`, en plus des segments et fichiers média. Leur exécution reste conditionnée au résultat du workflow Android en cours.
