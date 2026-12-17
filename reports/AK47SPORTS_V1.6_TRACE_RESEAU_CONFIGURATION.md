@@ -328,3 +328,33 @@ Le dépôt privé de référence contient l'APK et le workflow d'analyse, mais p
 ### Tests de classification
 
 Les tests unitaires du prototype ont été mis à jour pour distinguer `APP_CONFIG`, `M3U_PLAYLIST` et `STREAM_MANIFEST`, en plus des segments et fichiers média. Leur exécution reste conditionnée au résultat du workflow Android en cours.
+
+
+## Surveillance des lecteurs d'origine — périmètre et raccordement
+
+### Oui, c'est techniquement possible dans une reconstruction dont nous contrôlons le code
+
+La surveillance doit être raccordée aux transports effectivement utilisés par les lecteurs, et non seulement à l'écran WebView :
+
+1. **Lecteur / résolution de lien — client OkHttp partagé** : placer l'intercepteur de diagnostic sur le client construit au point correspondant à `l5.a.v()`, utilisé par `l5.a.K(...)`. Cela permet de compter les appels de configuration, catalogue et résolution de lien qui passent réellement par ce client.
+2. **Lecteur / ressources média — chemin distinct** : instrumenter le DataSource ou le composant média correspondant à `l5.a.j(...)`. Ne pas supposer que le trafic média traverse l'intercepteur OkHttp du catalogue.
+3. **Événements du lecteur** : écouter les événements de chargement/début/fin/erreur du lecteur Media3/ExoPlayer et les associer aux événements réseau par horodatage et hôte. Cela aide à distinguer un manifeste, un segment, un fichier média et une erreur de lecture.
+4. **Sources WebView** : conserver séparément les callbacks WebView, car une page intégrée peut effectuer ses propres requêtes.
+
+### Données conservées
+
+Uniquement : horodatage, hôte, méthode, catégorie technique, statut HTTP ou classe d'erreur, durée et événement du lecteur. Les chemins complets, paramètres d'URL, corps, cookies, en-têtes d'autorisation, jetons, identifiants de playlist et données audio/vidéo restent exclus. Les journaux restent locaux et exportables volontairement par l'utilisateur.
+
+### Limite actuelle — ne pas confondre prototype et lecteur original
+
+Le dépôt de reconstruction ne contient pas le projet Android source original prêt à compiler : il contient le prototype et les résultats d'une décompilation partielle de l'APK. Le lecteur original utilise des classes obfusquées et un chemin média distinct. Le moniteur actuel est déjà raccordé au lecteur Media3 du prototype, mais il n'est **pas injecté dans l'APK original installé**. Une application séparée ne peut pas observer directement les appels réseau internes d'une autre application Android.
+
+Pour obtenir une surveillance réelle des lecteurs d'origine, il faut intégrer les points de journalisation au code reconstruit/autorisé du lecteur, ou disposer du projet source original puis y ajouter les mêmes hooks. Il ne faut ni désactiver le contrôle de certificats `x5.b`, ni intercepter/contourner TLS, ni chercher à récupérer des cookies, jetons ou secrets. La surveillance décrit les connexions et les erreurs ; elle ne contourne aucune restriction d'accès.
+
+### Validation de compilation du prototype
+
+Le workflow GitHub Actions `49939914194` sur `draft/analyse-ak47sports-v1.6` a terminé avec succès : étapes `Build debug APK` et `Upload APK` réussies. Artefact `mhanusfls-debug-apk`, ID `17064119257`, SHA-256 `23ef0c79faceaf01b2972928bca3ad50fbebb0061fa8e8471b1afb61a9ca1d25`. Cela valide la compilation du prototype à ce commit, pas l'instrumentation du binaire original ni l'identification de serveurs actifs.
+
+### Prochaine étape technique
+
+Construire un adaptateur natif de catalogue et de lecture dans la reconstruction, brancher le moniteur au client applicatif et au DataSource média, puis effectuer un test avec une playlist et des flux dont l'accès est autorisé. Un test doit montrer séparément les hôtes de catalogue, les hôtes de manifeste et les hôtes de segments, sans enregistrer les URL complètes. Les hôtes ne seront considérés comme serveurs réellement utilisés qu'après observation d'une session de lecture réussie.
