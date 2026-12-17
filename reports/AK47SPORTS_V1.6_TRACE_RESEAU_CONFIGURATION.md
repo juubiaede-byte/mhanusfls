@@ -260,3 +260,18 @@ Les commits récents n'ont pas de workflow GitHub Actions associé dans la véri
 ### Étape nécessaire pour le trafic natif de l'APK d'origine
 
 Le rapport statique identifie le point de passage applicatif `l5.a.K(...)` et le chemin de ressource média `l5.a.j(...)`. L'instrumentation du prototype ne peut pas observer ces appels dans l'APK original. Pour les intégrer proprement, il faut reconstruire ou adapter le code source correspondant avec une couche de journalisation au niveau du client réseau partagé, puis tester avec des playlists et flux dont l'utilisateur détient l'autorisation. Il ne faut pas inventer de domaine serveur ni déduire qu'une URL statique trouvée dans le DEX est encore active.
+
+
+## Extension du diagnostic — point d'instrumentation OkHttp
+
+Le prototype contient maintenant une classe optionnelle `SafeNetworkInterceptor` destinée aux clients OkHttp contrôlés par la reconstruction :
+- elle observe l'hôte et la méthode de chaque requête ;
+- classe la ressource de manière grossière (manifeste, segment, fichier ou autre) sans écrire son chemin ;
+- consigne le code HTTP ou la classe d'erreur ;
+- laisse passer la requête et la réponse sans modifier leur contenu.
+
+La dépendance OkHttp 4.12.0 et un point d'enregistrement dans `NetworkDiagnostics` ont été ajoutés.
+
+**Limite de raccordement :** cet intercepteur n'est pas encore branché à un client OkHttp utilisé pour charger le catalogue dans le prototype. Et il ne peut pas être injecté à distance dans l'APK original. Pour observer le flux réseau natif d'AK47Sports, il faut intégrer cet intercepteur au client partagé de la reconstruction (ou modifier le code source original autorisé), en respectant les contrats de callbacks et les en-têtes nécessaires au fonctionnement normal. Il ne faut pas prétendre que le diagnostic voit déjà le catalogue d'AK47Sports.
+
+Aucun workflow Actions n'a été retourné pour le commit de l'intercepteur au moment de cette vérification ; compilation et tests restent non confirmés.
