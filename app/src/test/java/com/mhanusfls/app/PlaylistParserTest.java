@@ -36,6 +36,35 @@ public class PlaylistParserTest {
         assertEquals("https://media.example/a.m3u8", entries.get(0).uri);
     }
 
+    @Test public void parsesEveryJsonLinkAndItsDisplayName() {
+        String json = "["
+                + "{\\\"channel\\\":{\\\"name\\\":\\\"Sports\\\","
+                + "\\\"link_names\\\":[\\\"Primary\\\",\\\"Backup\\\",\\\"Object link\\\"],"
+                + "\\\"links\\\":[\\\"https://one.example/live.m3u8\\\","
+                + "\\\"https://two.example/live.m3u8\\\","
+                + "{\\\"url\\\":\\\"https://three.example/live.m3u8\\\"}]}}"
+                + "]";
+        List<PlaylistEntry> entries = PlaylistParser.parse(json);
+        assertEquals(3, entries.size());
+        assertEquals("Sports — Primary", entries.get(0).name);
+        assertEquals("https://one.example/live.m3u8", entries.get(0).uri);
+        assertEquals("Sports — Backup", entries.get(1).name);
+        assertEquals("https://two.example/live.m3u8", entries.get(1).uri);
+        assertEquals("Sports — Object link", entries.get(2).name);
+        assertEquals("https://three.example/live.m3u8", entries.get(2).uri);
+    }
+
+    @Test public void skipsInvalidChoicesButKeepsOtherValidLinks() {
+        String json = "[{\\\"channel\\\":{\\\"name\\\":\\\"Sports\\\","
+                + "\\\"links\\\":[\\\"file:///private/video.mp4\\\","
+                + "\\\"https://valid.example/live.m3u8\\\","
+                + "{\\\"link\\\":\\\"https://user:pass@private.example/live.m3u8\\\"}]}}]";
+        List<PlaylistEntry> entries = PlaylistParser.parse(json);
+        assertEquals(1, entries.size());
+        assertEquals("Sports — Lien 2", entries.get(0).name);
+        assertEquals("https://valid.example/live.m3u8", entries.get(0).uri);
+    }
+
     @Test public void rejectsMalformedAndCredentialBearingUris() {
         String m3u = "#EXTM3U\n"
                 + "#EXTINF:-1,Bad host\nhttps:///missing-host.m3u8\n"
