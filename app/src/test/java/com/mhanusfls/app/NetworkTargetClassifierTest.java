@@ -4,9 +4,11 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class NetworkTargetClassifierTest {
-    @Test public void identifiesLiveManifestsWithoutExposingQuery() {
-        assertEquals("LIVE_MANIFEST", NetworkTargetClassifier.classify("https://cdn.example/live/index.m3u8?token=secret"));
-        assertEquals("LIVE_MANIFEST", NetworkTargetClassifier.classify("https://cdn.example/channel/manifest.mpd"));
+    @Test public void distinguishesStreamManifestsFromPlaylistsAndConfig() {
+        assertEquals("STREAM_MANIFEST", NetworkTargetClassifier.classify("https://cdn.example/live/index.m3u8?token=secret"));
+        assertEquals("STREAM_MANIFEST", NetworkTargetClassifier.classify("https://cdn.example/channel/manifest.mpd"));
+        assertEquals("M3U_PLAYLIST", NetworkTargetClassifier.classify("https://lists.example/sports.m3u"));
+        assertEquals("APP_CONFIG", NetworkTargetClassifier.classify("https://config.example/app.txt?version=2"));
     }
 
     @Test public void identifiesMediaSegmentsAndFiles() {
