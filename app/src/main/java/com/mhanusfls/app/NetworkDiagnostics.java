@@ -30,9 +30,10 @@ final class NetworkDiagnostics {
         append("MEDIA3_" + clean(phase) + "_" + clean(kind), host, "MEDIA", safeError(detail));
     }
 
-    synchronized void networkExchange(String host, String method, String category, String outcome) {
+    synchronized void networkExchange(String host, String method, String category, String outcome, long durationMs) {
         if (host == null || host.isEmpty()) return;
-        append("NATIVE_" + clean(category), host, method, outcome);
+        append("NATIVE_" + clean(category), host, method,
+                clean(outcome) + " duration_ms=" + Math.max(0L, durationMs));
     }
 
     synchronized void request(WebResourceRequest request) {
