@@ -38,11 +38,11 @@ public class PlaylistParserTest {
 
     @Test public void parsesEveryJsonLinkAndItsDisplayName() {
         String json = "["
-                + "{\\\"channel\\\":{\\\"name\\\":\\\"Sports\\\","
-                + "\\\"link_names\\\":[\\\"Primary\\\",\\\"Backup\\\",\\\"Object link\\\"],"
-                + "\\\"links\\\":[\\\"https://one.example/live.m3u8\\\","
-                + "\\\"https://two.example/live.m3u8\\\","
-                + "{\\\"url\\\":\\\"https://three.example/live.m3u8\\\"}]}}"
+                + "{\"channel\":{\"name\":\"Sports\","
+                + "\"link_names\":[\"Primary\",\"Backup\",\"Object link\"],"
+                + "\"links\":[\"https://one.example/live.m3u8\","
+                + "\"https://two.example/live.m3u8\","
+                + "{\"url\":\"https://three.example/live.m3u8\"}]}}"
                 + "]";
         List<PlaylistEntry> entries = PlaylistParser.parse(json);
         assertEquals(3, entries.size());
@@ -55,10 +55,10 @@ public class PlaylistParserTest {
     }
 
     @Test public void skipsInvalidChoicesButKeepsOtherValidLinks() {
-        String json = "[{\\\"channel\\\":{\\\"name\\\":\\\"Sports\\\","
-                + "\\\"links\\\":[\\\"file:///private/video.mp4\\\","
-                + "\\\"https://valid.example/live.m3u8\\\","
-                + "{\\\"link\\\":\\\"https://user:pass@private.example/live.m3u8\\\"}]}}]";
+        String json = "[{\"channel\":{\"name\":\"Sports\","
+                + "\"links\":[\"file:///private/video.mp4\","
+                + "\"https://valid.example/live.m3u8\","
+                + "{\"link\":\"https://user:pass@private.example/live.m3u8\"}]}}]";
         List<PlaylistEntry> entries = PlaylistParser.parse(json);
         assertEquals(1, entries.size());
         assertEquals("Sports — Lien 2", entries.get(0).name);
