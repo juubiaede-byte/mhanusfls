@@ -358,3 +358,22 @@ Le workflow GitHub Actions `49939914194` sur `draft/analyse-ak47sports-v1.6` a t
 ### Prochaine étape technique
 
 Construire un adaptateur natif de catalogue et de lecture dans la reconstruction, brancher le moniteur au client applicatif et au DataSource média, puis effectuer un test avec une playlist et des flux dont l'accès est autorisé. Un test doit montrer séparément les hôtes de catalogue, les hôtes de manifeste et les hôtes de segments, sans enregistrer les URL complètes. Les hôtes ne seront considérés comme serveurs réellement utilisés qu'après observation d'une session de lecture réussie.
+
+
+## Reconstruction — chargeur natif de playlists autorisées
+
+Une première voie native de catalogue est maintenant intégrée à la reconstruction :
+
+- `AuthorizedPlaylistClient` charge uniquement l'adresse HTTP(S) fournie explicitement par l'utilisateur.
+- Le téléchargement est asynchrone et limité à 2 Mio pour éviter de charger une réponse sans limite.
+- Les entrées M3U/JSON passent par le parseur existant ; les URI doivent être HTTP(S), sans identifiants intégrés dans l'URL.
+- Le catalogue affiche le nom et le groupe, puis permet d'ouvrir une entrée dans le lecteur Media3.
+- Les échanges réseau passent par `SafeNetworkInterceptor`, enregistré comme network interceptor afin d'observer les échanges réseau individuels, y compris les redirections suivies par OkHttp.
+- Le journal reste minimisé : hôte, méthode, catégorie, statut/classe d'erreur et durée. Les chemins, paramètres, en-têtes, cookies, jetons et corps ne sont pas conservés.
+- Le client ne récupère pas les identifiants d'une autre application et ne recherche pas de listes/serveurs automatiquement.
+
+### Périmètre et validation
+
+Cette fonction permet de tester concrètement la chaîne « playlist autorisée → catalogue → lecteur Media3 → journal réseau » dans mhanusfls. Elle ne branche toujours pas les hooks dans l'APK AK47Sports d'origine. Le code source original complet n'étant pas disponible dans le dépôt, une surveillance interne de son lecteur ne peut pas être déclarée opérationnelle à ce stade.
+
+Les commits de cette évolution ont déclenché les workflows Android GitHub Actions. La validation du commit de tête doit être vérifiée avant de distribuer l'APK correspondant.
