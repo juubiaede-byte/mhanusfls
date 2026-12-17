@@ -36,6 +36,17 @@ public class PlaylistParserTest {
         assertEquals("https://media.example/a.m3u8", entries.get(0).uri);
     }
 
+    @Test public void rejectsMalformedAndCredentialBearingUris() {
+        String m3u = "#EXTM3U\n"
+                + "#EXTINF:-1,Bad host\nhttps:///missing-host.m3u8\n"
+                + "#EXTINF:-1,Credentials\nhttps://user:pass@media.example/live.m3u8\n"
+                + "#EXTINF:-1,Whitespace\nhttps://media.example/live stream.m3u8\n"
+                + "#EXTINF:-1,Good\nhttps://media.example/live.m3u8\n";
+        List<PlaylistEntry> entries = PlaylistParser.parse(m3u);
+        assertEquals(1, entries.size());
+        assertEquals("Good", entries.get(0).name);
+    }
+
     @Test public void invalidInputReturnsEmptyList() {
         assertTrue(PlaylistParser.parse("").isEmpty());
         assertTrue(PlaylistParser.parse(null).isEmpty());
