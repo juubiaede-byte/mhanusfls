@@ -89,7 +89,7 @@ public final class PlayerActivity extends Activity {
         if (player != null) return;
 
         OkHttpClient httpClient = new OkHttpClient.Builder()
-                .addInterceptor(new SafeNetworkInterceptor(diagnostics))
+                .addNetworkInterceptor(new SafeNetworkInterceptor(diagnostics))
                 .build();
         OkHttpDataSource.Factory dataSourceFactory = new OkHttpDataSource.Factory(httpClient);
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
