@@ -226,3 +226,16 @@ Les données de test utilisent des domaines fictifs et ne contiennent aucun flux
 ### État de validation
 
 Les fichiers sont enregistrés sur la branche `draft/analyse-ak47sports-v1.6`. Le lancement et le résultat du workflow de compilation/tests restent à confirmer ; aucun APK issu de cette nouvelle implémentation ne doit être considéré comme validé tant que GitHub Actions n'a pas terminé avec succès.
+
+
+## Diagnostic réseau : repérage des serveurs Live TV (prototype)
+
+Le journal local classe désormais les requêtes WebView par type :
+- `LIVE_MANIFEST` : extensions de manifeste HLS/DASH (`.m3u8`, `.m3u`, `.mpd`).
+- `MEDIA_SEGMENT` : segments (`.ts`, `.m4s`, `.cmfv`, `.cmfa`, `.aac`).
+- `MEDIA_FILE` : fichiers vidéo (`.mp4`, `.m4v`, `.webm`).
+- `OTHER_WEB_RESOURCE` : autres ressources HTTP(S).
+
+Chaque événement conserve l'horodatage, le domaine, la méthode, la catégorie et, selon le cas, le statut HTTP ou l'erreur. Les chemins, paramètres de requête, fragments, en-têtes, cookies, jetons et contenus média ne sont pas enregistrés.
+
+**Limite essentielle :** l'instrumentation actuelle est branchée sur les callbacks du WebView du prototype. Elle ne voit pas automatiquement les connexions natives de Media3/ExoPlayer ni les appels OkHttp du binaire d'origine. Elle ne permet donc pas encore d'affirmer qu'elle identifie tous les serveurs Live TV de l'application originale. Une prochaine intégration devra instrumenter explicitement les requêtes réseau du lecteur et du chargeur de catalogue, pour les flux autorisés, sans intercepter ni contourner les protections d'accès.
