@@ -24,18 +24,28 @@ final class NetworkDiagnostics {
         Uri uri = request.getUrl();
         String scheme = uri == null ? "" : String.valueOf(uri.getScheme());
         String host = uri == null ? "" : String.valueOf(uri.getHost());
-        if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && !host.isEmpty())
-            append("REQUEST", host, request.getMethod(), "-");
+        if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && !host.isEmpty()) {
+            String category = NetworkTargetClassifier.classify(uri.toString());
+            append(category + "_REQUEST", host, request.getMethod(),
+                    request.isForMainFrame() ? "MAIN_FRAME" : "SUBRESOURCE");
+        }
     }
     synchronized void httpError(WebResourceRequest request, WebResourceResponse response) {
         Uri uri = request.getUrl();
         String host = uri == null ? "" : String.valueOf(uri.getHost());
-        if (!host.isEmpty()) append("HTTP_ERROR", host, request.getMethod(), Integer.toString(response.getStatusCode()));
+        if (!host.isEmpty()) {
+            String category = NetworkTargetClassifier.classify(uri.toString());
+            append(category + "_HTTP_ERROR", host, request.getMethod(),
+                    Integer.toString(response.getStatusCode()));
+        }
     }
     synchronized void networkError(WebResourceRequest request, String errorType) {
         Uri uri = request.getUrl();
         String host = uri == null ? "" : String.valueOf(uri.getHost());
-        if (!host.isEmpty()) append("NETWORK_ERROR", host, request.getMethod(), safeError(errorType));
+        if (!host.isEmpty()) {
+            String category = NetworkTargetClassifier.classify(uri.toString());
+            append(category + "_NETWORK_ERROR", host, request.getMethod(), safeError(errorType));
+        }
     }
     synchronized String read() {
         if (!file.exists()) return "Aucun diagnostic enregistré.\n";
