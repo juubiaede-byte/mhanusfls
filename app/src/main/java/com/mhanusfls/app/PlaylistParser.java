@@ -7,6 +7,8 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -117,8 +119,21 @@ public final class PlaylistParser {
 
     private static boolean isHttpUri(String value) {
         if (value == null || value.length() > 4096) return false;
-        String uri = value.trim().toLowerCase();
-        return (uri.startsWith("https://") || uri.startsWith("http://"))
-                && uri.indexOf(' ') < 0;
+        String candidate = value.trim();
+        if (candidate.isEmpty()) return false;
+        for (int i = 0; i < candidate.length(); i++) {
+            char ch = candidate.charAt(i);
+            if (Character.isISOControl(ch) || Character.isWhitespace(ch)) return false;
+        }
+        try {
+            URI parsed = new URI(candidate);
+            String scheme = parsed.getScheme();
+            return parsed.isAbsolute() && scheme != null
+                    && (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                    && parsed.getHost() != null && !parsed.getHost().isEmpty()
+                    && parsed.getUserInfo() == null;
+        } catch (URISyntaxException ignored) {
+            return false;
+        }
     }
 }
