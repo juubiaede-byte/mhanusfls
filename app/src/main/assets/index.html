@@ -20,7 +20,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;b
 <button onclick="openIntegrated()">Lire dans mhanusfls</button><button class="secondary" onclick="openVlc()">Ouvrir dans VLC</button>
 <p id="status" class="note" aria-live="polite">Le lecteur intégré prend en charge les formats reconnus par Media3, notamment HLS et DASH.</p></section>
 <section class="panel"><span class="tag">OUTILS</span><h2 class="section">Diagnostic réseau local</h2>
-<p class="note">Journal privé sur cet appareil : domaines, méthode, date et erreurs HTTP/réseau. Aucun chemin d'URL, paramètre, cookie, jeton ou contenu vidéo n'est enregistré. Le diagnostic concerne les requêtes de la WebView, pas toutes les requêtes internes du lecteur Media3.</p>
+<p class="note">Journal privé sur cet appareil : domaines, méthode, date et erreurs HTTP/réseau. Aucun chemin d'URL, paramètre, cookie, jeton ou contenu vidéo n'est enregistré. Le diagnostic couvre les requêtes de la WebView et les chargements du lecteur Media3 de cette reconstruction. Il ne surveille pas le trafic de l’APK AK47Sports d’origine ni les applications tierces.</p>
 <button onclick="showDiagnostics()">Consulter le journal</button><button class="secondary" onclick="exportDiagnostics()">Exporter le fichier .log</button><button class="secondary" onclick="clearDiagnostics()">Effacer le journal</button><pre id="diagnostics">Le journal n'a pas encore été chargé.</pre></section>
 </main><script>
 function getUrl(){const value=document.getElementById('stream').value.trim();const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||!u.hostname)throw new Error();return value;}
