@@ -14,9 +14,14 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.List;
+
 public class MainActivity extends Activity {
     private WebView webView;
     private NetworkDiagnostics diagnostics;
+    private AuthorizedPlaylistClient playlistClient;
 
     private final class PlayerBridge {
         @JavascriptInterface public void openPlayer(String rawUrl) {
@@ -37,6 +42,24 @@ public class MainActivity extends Activity {
                 else if (result == ExternalPlayer.Result.NO_PLAYER)
                     Toast.makeText(MainActivity.this, "Aucun lecteur vidéo compatible n'est installé.", Toast.LENGTH_LONG).show();
             });
+        }
+        @JavascriptInterface public void loadPlaylist(String rawUrl) {
+            playlistClient.load(rawUrl, (entries, error) -> runOnUiThread(() -> {
+                if (webView == null) return;
+                JSONArray result = new JSONArray();
+                try {
+                    for (PlaylistEntry entry : entries) {
+                        JSONObject item = new JSONObject();
+                        item.put("name", entry.name);
+                        item.put("group", entry.group);
+                        item.put("logo", entry.logo);
+                        item.put("url", entry.uri);
+                        result.put(item);
+                    }
+                } catch (Exception ignored) { }
+                String errorValue = error == null ? "null" : JSONObject.quote(error);
+                webView.evaluateJavascript("window.onPlaylistResult(" + result.toString() + "," + errorValue + ")", null);
+            }));
         }
         @JavascriptInterface public String diagnosticsText() { return diagnostics.read(); }
         @JavascriptInterface public void clearDiagnostics() {
@@ -63,6 +86,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         diagnostics = new NetworkDiagnostics(this);
+        playlistClient = new AuthorizedPlaylistClient(diagnostics);
         webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
@@ -94,6 +118,7 @@ public class MainActivity extends Activity {
         if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed();
     }
     @Override protected void onDestroy() {
+        if (playlistClient != null) playlistClient.close();
         if (webView != null) {
             webView.removeJavascriptInterface("MhanusPlayer");
             webView.destroy(); webView = null;
