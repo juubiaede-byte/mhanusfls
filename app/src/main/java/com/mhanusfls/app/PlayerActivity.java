@@ -9,8 +9,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.PlaybackException;
+import androidx.media3.common.C;\nimport androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;\nimport androidx.media3.common.util.UnstableApi;\nimport androidx.media3.exoplayer.analytics.AnalyticsListener;\nimport androidx.media3.exoplayer.source.LoadEventInfo;\nimport androidx.media3.exoplayer.source.MediaLoadData;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
@@ -26,7 +26,7 @@ public final class PlayerActivity extends Activity {
 
     private Uri mediaUri;
     private PlayerView playerView;
-    private ExoPlayer player;
+    private ExoPlayer player;\n    private NetworkDiagnostics diagnostics;
 
     static Intent createIntent(Context context, String rawUrl) {
         Uri uri = validateMediaUri(rawUrl);
@@ -52,7 +52,7 @@ public final class PlayerActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mediaUri = validateMediaUri(getIntent().getStringExtra(EXTRA_MEDIA_URL));
+        diagnostics = new NetworkDiagnostics(this);\n        mediaUri = validateMediaUri(getIntent().getStringExtra(EXTRA_MEDIA_URL));
         if (mediaUri == null) {
             Toast.makeText(this, "Adresse vidéo invalide.", Toast.LENGTH_LONG).show();
             finish();
@@ -81,7 +81,7 @@ public final class PlayerActivity extends Activity {
 
         player = new ExoPlayer.Builder(this).build();
         playerView.setPlayer(player);
-        player.addListener(new androidx.media3.common.Player.Listener() {
+        player.addAnalyticsListener(new AnalyticsListener() {\n            @Override public void onLoadStarted(EventTime eventTime, LoadEventInfo loadEventInfo, MediaLoadData mediaLoadData) {\n                diagnostics.mediaLoad(loadEventInfo.dataSpec.uri, "START", loadKind(mediaLoadData.dataType), "request");\n            }\n            @Override public void onLoadCompleted(EventTime eventTime, LoadEventInfo loadEventInfo, MediaLoadData mediaLoadData) {\n                diagnostics.mediaLoad(loadEventInfo.dataSpec.uri, "COMPLETE", loadKind(mediaLoadData.dataType), "success");\n            }\n            @Override public void onLoadError(EventTime eventTime, LoadEventInfo loadEventInfo, MediaLoadData mediaLoadData, java.io.IOException error, boolean wasCanceled) {\n                diagnostics.mediaLoad(loadEventInfo.dataSpec.uri, "ERROR", loadKind(mediaLoadData.dataType),\n                        error == null ? "io_error" : error.getClass().getSimpleName());\n            }\n        });\n        player.addListener(new androidx.media3.common.Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
                 Toast.makeText(PlayerActivity.this,
                         "Lecture impossible. Vérifie le lien et l'autorisation d'accès.",
@@ -95,7 +95,7 @@ public final class PlayerActivity extends Activity {
         player.play();
     }
 
-    private void releasePlayer() {
+    private static String loadKind(int dataType) {\n        if (dataType == C.DATA_TYPE_MANIFEST) return "MANIFEST";\n        if (dataType == C.DATA_TYPE_MEDIA) return "SEGMENT";\n        if (dataType == C.DATA_TYPE_DRM) return "DRM_EVENT";\n        return "OTHER";\n    }\n\n    private void releasePlayer() {
         if (player != null) {
             if (playerView != null) playerView.setPlayer(null);
             player.release();
